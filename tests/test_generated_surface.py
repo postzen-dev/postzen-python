@@ -148,3 +148,105 @@ def test_partial_updates_send_only_explicit_fields(client, base_url, method, pat
     with contextlib.suppress(ValidationError):
         call(client)
     assert json.loads(route.calls[0].request.content) == expected
+
+
+def _comment_automation(**overrides):
+    automation = {
+        "id": "ca_1",
+        "accountId": "acc_1",
+        "profileId": "prof_1",
+        "name": "Guide",
+        "trigger": "comment",
+        "keywords": ["guide"],
+        "matchMode": "contains",
+        "excludeKeywords": [],
+        "typoTolerance": False,
+        "dmMessage": "Here it is",
+        "dmMessageVariations": [],
+        "buttons": [],
+        "commentReplyVariations": [],
+        "dmDelaySeconds": 0,
+        "commentReplyDelaySeconds": 0,
+        "isActive": True,
+        "linkTracking": False,
+        "platform": "instagram",
+        "alsoMatchInDms": False,
+        "stats": {"totalTriggered": 0, "totalSent": 0, "totalFailed": 0},
+        "createdAt": "2026-11-01T00:00:00Z",
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "audience": {"followerStatus": "any"},
+        "openingDm": None,
+        "emailCapture": None,
+        "followUp": None,
+    }
+    automation.update(overrides)
+    return {"message": "ok", "automation": automation}
+
+
+def test_comment_automation_accepts_null_nullable_fields():
+    from postzen.models import CommentAutomationResponse
+
+    automation = CommentAutomationResponse.model_validate(_comment_automation()).automation
+    assert automation.openingDm is None
+    assert automation.emailCapture is None
+    assert automation.followUp is None
+
+
+def test_comment_automation_accepts_nullable_fields_as_objects():
+    from postzen.models import CommentAutomationResponse
+
+    automation = CommentAutomationResponse.model_validate(
+        _comment_automation(
+            openingDm={"message": "Tap below", "buttonLabel": "Send me the link"},
+            emailCapture={},
+            followUp={
+                "delaySeconds": 7200,
+                "buttons": [{"type": "url", "title": "Open", "url": "https://example.com"}],
+            },
+        )
+    ).automation
+    assert automation.openingDm is not None
+    assert automation.openingDm.buttonLabel == "Send me the link"
+    assert automation.emailCapture is not None and automation.emailCapture.retryMessage
+    assert automation.followUp is not None and automation.followUp.delaySeconds == 7200
+    assert automation.followUp.message
+
+
+def test_comment_automation_still_requires_nullable_fields():
+    from postzen.models import CommentAutomationResponse
+
+    payload = _comment_automation()
+    del payload["automation"]["followUp"]
+    with pytest.raises(ValidationError):
+        CommentAutomationResponse.model_validate(payload)
+
+
+def test_every_spec_nullable_property_allows_none():
+    from generate_models import apply_nullable_fixes, nullable_properties
+
+    source = (ROOT / "src" / "postzen" / "models" / "_generated" / "models.py").read_text()
+    pairs = nullable_properties(json.loads((ROOT / "openapi.json").read_text()))
+    assert ("CommentAutomation", "emailCapture") in pairs
+    fixed, count = apply_nullable_fixes(source, pairs)
+    assert count == 0
+    assert fixed == source
+
+
+def test_nullable_fix_rewrites_and_fails_loudly():
+    from generate_models import apply_nullable_fixes
+
+    source = (
+        "class A(BaseModel):\n"
+        "    a: Annotated[\n"
+        "        B,\n"
+        "        Field(description='x'),\n"
+        "    ]\n"
+        "    b: int = 3\n"
+    )
+    fixed, count = apply_nullable_fixes(source, [("A", "a"), ("A", "b")])
+    assert count == 2
+    assert "        B | None,\n" in fixed
+    assert "    b: int | None = 3\n" in fixed
+    assert apply_nullable_fixes(fixed, [("A", "a"), ("A", "b")]) == (fixed, 0)
+    with pytest.raises(RuntimeError, match="A.missing"):
+        apply_nullable_fixes(source, [("A", "missing")])

@@ -84,7 +84,7 @@ class CommentAutomationLog(BaseModel):
     status: Annotated[
         Literal['pending', 'sent', 'failed', 'skipped', 'gated'],
         Field(
-            description='gated: a button DM (Opening DM or follow request) went out and we are waiting for the tap; it flips to sent or skipped when they tap. A tap from someone who still does not follow keeps it gated for another tap.'
+            description='gated: a button DM (Opening DM or follow request) or the email ask went out and we are waiting for the tap or reply; it flips to sent or skipped when they tap or reply. A tap from someone who still does not follow keeps it gated for another tap.'
         ),
     ]
     buttonsDropped: bool | None = None
@@ -93,9 +93,9 @@ class CommentAutomationLog(BaseModel):
     createdAt: datetime
     updatedAt: datetime
     gateStage: Annotated[
-        Literal['opening', 'follow'] | None,
+        Literal['opening', 'follow', 'email'] | None,
         Field(
-            description='Which button DM a gated log is waiting on: `opening` (the Opening DM) or `follow` (the follow request).'
+            description='Which step a gated log is waiting on: `opening` (the Opening DM tap), `follow` (the follow request tap) or `email` (a reply to the email ask).'
         ),
     ] = None
     gateMessageId: str | None = None
@@ -119,6 +119,34 @@ class CommentAutomationLog(BaseModel):
         bool | None,
         Field(
             description='Meta rejected the Opening DM template and delivery failed open: the DM was sent without the audience check.'
+        ),
+    ] = None
+    emailAttempts: Annotated[
+        int | None,
+        Field(description='Email asks sent (the first ask plus retries).', ge=0, le=3),
+    ] = None
+    capturedEmail: Annotated[
+        str | None,
+        Field(
+            description="The email address read from the person's reply, lowercased."
+        ),
+    ] = None
+    emailCapturedAt: datetime | None = None
+    emailSkipped: Annotated[
+        bool | None,
+        Field(
+            description='Retries ran out without an email address; the link DM went out anyway.'
+        ),
+    ] = None
+    followUpStatus: Literal['pending', 'sent', 'failed', 'skipped'] | None = None
+    followUpDueAt: datetime | None = None
+    followUpMessageId: str | None = None
+    followUpError: str | None = None
+    followUpSkipReason: Annotated[
+        Literal['replied', 'window_closed', 'automation_inactive', 'follow_up_removed']
+        | None,
+        Field(
+            description="Why the follow-up was not sent: `replied` (they replied after the link), `window_closed` (Instagram's 24-hour window closed), `automation_inactive` (the automation was paused or deleted) or `follow_up_removed` (the follow-up was turned off)."
         ),
     ] = None
 
@@ -3828,6 +3856,60 @@ class CommentAutomationFollowGate(BaseModel):
     ] = "Looks like you're not following yet. Follow us, then tap the button again."
 
 
+class CommentAutomationEmailCapture(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    message: Annotated[
+        str | None,
+        Field(
+            description='The email ask. Trimmed. Empty or omitted uses the default.',
+            max_length=1000,
+            min_length=1,
+        ),
+    ] = "What's the best email to send it to? Reply with it and the link follows 📧"
+    retryMessage: Annotated[
+        str | None,
+        Field(
+            description='Sent when a reply carries no email address, up to two times. Trimmed. Empty or omitted uses the default.',
+            max_length=1000,
+            min_length=1,
+        ),
+    ] = "Hmm, that doesn't look like an email address. Could you type it again?"
+
+
+class CommentAutomationFollowUp(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    message: Annotated[
+        str | None,
+        Field(
+            description='Trimmed. Empty or omitted uses the default. At most 640 characters when `buttons` is non-empty.',
+            max_length=1000,
+            min_length=1,
+        ),
+    ] = 'Hey! Just checking in. Did the link come through? Here it is again 👇'
+    delaySeconds: Annotated[
+        int | None,
+        Field(
+            description='Seconds after the link DM before the follow-up is sent (60 seconds to 23 hours).',
+            ge=60,
+            le=82800,
+        ),
+    ] = 3600
+    buttons: Annotated[
+        list[CommentAutomationButton] | None,
+        Field(
+            description='URL buttons on the follow-up, same rules as `buttons`.',
+            max_length=3,
+            validate_default=True,
+        ),
+    ] = []
+
+
 class Tag(RootModel[str]):
     root: Annotated[str, Field(max_length=50, min_length=1)]
 
@@ -4620,12 +4702,24 @@ class CommentAutomation(BaseModel):
     updatedAt: datetime
     audience: CommentAutomationAudience
     openingDm: Annotated[
-        CommentAutomationOpeningDm,
+        CommentAutomationOpeningDm | None,
         Field(
             description='The Opening DM that actually goes out: the stored one, the defaults when `audience` filters by followers, or null when off.'
         ),
     ]
     followGate: CommentAutomationFollowGate | None = None
+    emailCapture: Annotated[
+        CommentAutomationEmailCapture | None,
+        Field(
+            description='The email capture step with defaults filled in, or null when off.'
+        ),
+    ]
+    followUp: Annotated[
+        CommentAutomationFollowUp | None,
+        Field(
+            description='The follow-up DM with defaults filled in, or null when off.'
+        ),
+    ]
 
 
 class CommentAutomationCreateRequest(BaseModel):
@@ -4740,6 +4834,18 @@ class CommentAutomationCreateRequest(BaseModel):
         ),
     ] = None
     followGate: CommentAutomationFollowGate | None = None
+    emailCapture: Annotated[
+        CommentAutomationEmailCapture | None,
+        Field(
+            description="Send an object (even `{}` for the defaults) to ask for the person's email before the link. Omit to leave it off. Turns the Opening DM on for comments when it is absent. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`."
+        ),
+    ] = None
+    followUp: Annotated[
+        CommentAutomationFollowUp | None,
+        Field(
+            description='Send an object (even `{}` for the defaults) to send a follow-up DM to people who have not replied after the link. Omit to leave it off. Turns the Opening DM on for comments when it is absent. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`.'
+        ),
+    ] = None
 
 
 class CommentAutomationUpdateRequest(BaseModel):
@@ -4853,6 +4959,18 @@ class CommentAutomationUpdateRequest(BaseModel):
         ),
     ] = None
     followGate: CommentAutomationFollowGate | None = None
+    emailCapture: Annotated[
+        CommentAutomationEmailCapture | None,
+        Field(
+            description='Send an object (even `{}` for the defaults) to turn email capture on, or null to turn it off. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`.'
+        ),
+    ] = None
+    followUp: Annotated[
+        CommentAutomationFollowUp | None,
+        Field(
+            description='Send an object (even `{}` for the defaults) to turn the follow-up DM on, or null to turn it off. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`.'
+        ),
+    ] = None
 
 
 class CommentAutomationListResponse(BaseModel):
