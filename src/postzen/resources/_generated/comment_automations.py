@@ -28,20 +28,24 @@ class CommentAutomationsResource(BaseResource[Any]):
     def __init__(self, client: BaseClient) -> None:
         super().__init__(client)
 
-    def list_comment_automations(self, *, profile_id: str | None = None, account_id: str | None = None) -> CommentAutomationListResponse:
+    def list_comment_automations(self, *, profile_id: str | None = None, account_id: str | None = None, limit: int | None = 100, skip: int | None = 0) -> CommentAutomationListResponse:
         """List comment automations."""
         params = self._build_params(
             profile_id=profile_id,
             account_id=account_id,
+            limit=limit,
+            skip=skip,
         )
         data = self._client._get('/v1/comment-automations', params=params)
         return CommentAutomationListResponse.model_validate(data)
 
-    async def alist_comment_automations(self, *, profile_id: str | None = None, account_id: str | None = None) -> CommentAutomationListResponse:
+    async def alist_comment_automations(self, *, profile_id: str | None = None, account_id: str | None = None, limit: int | None = 100, skip: int | None = 0) -> CommentAutomationListResponse:
         """List comment automations (async)."""
         params = self._build_params(
             profile_id=profile_id,
             account_id=account_id,
+            limit=limit,
+            skip=skip,
         )
         data = await self._client._aget('/v1/comment-automations', params=params)
         return CommentAutomationListResponse.model_validate(data)

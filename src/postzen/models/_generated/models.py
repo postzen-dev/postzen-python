@@ -128,6 +128,17 @@ class Pagination(BaseModel):
         extra='ignore',
         populate_by_name=True,
     )
+    total: int
+    limit: Annotated[int, Field(ge=1, le=200)]
+    skip: Annotated[int, Field(ge=0)]
+    hasMore: bool
+
+
+class Pagination1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
     total: Annotated[int, Field(le=5000)]
     limit: Annotated[int, Field(ge=1, le=200)]
     skip: Annotated[int, Field(ge=0)]
@@ -140,7 +151,7 @@ class CommentAutomationLogsResponse(BaseModel):
         populate_by_name=True,
     )
     logs: list[CommentAutomationLog]
-    pagination: Pagination
+    pagination: Pagination1
 
 
 class Results(BaseModel):
@@ -1075,7 +1086,7 @@ class InboxComment(BaseModel):
     ]
 
 
-class Pagination1(BaseModel):
+class Pagination2(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
         populate_by_name=True,
@@ -1121,7 +1132,7 @@ class InboxCommentsResponse(BaseModel):
     )
     status: Literal['success']
     comments: list[InboxComment]
-    pagination: Pagination1
+    pagination: Pagination2
     meta: Meta
 
 
@@ -4861,6 +4872,7 @@ class CommentAutomationListResponse(BaseModel):
         populate_by_name=True,
     )
     automations: list[CommentAutomation]
+    pagination: Pagination
 
 
 class CommentAutomationResponse(BaseModel):
