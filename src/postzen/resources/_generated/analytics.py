@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ...models import (
+    AccountInsightsResponse,
     BestTimeResponse,
     DailyMetricsResponse,
     FollowerStatsResponse,
@@ -134,6 +135,26 @@ class AnalyticsResource(BaseResource[Any]):
         )
         data = await self._client._aget('/v1/analytics/best-time', params=params)
         return BestTimeResponse.model_validate(data)
+
+    def get_account_insights(self, *, account_id: str, from_date: dict[str, Any] | None = None, to_date: dict[str, Any] | None = None) -> AccountInsightsResponse:
+        """Get account insights."""
+        params = self._build_params(
+            account_id=account_id,
+            from_date=from_date,
+            to_date=to_date,
+        )
+        data = self._client._get('/v1/analytics/account-insights', params=params)
+        return AccountInsightsResponse.model_validate(data)
+
+    async def aget_account_insights(self, *, account_id: str, from_date: dict[str, Any] | None = None, to_date: dict[str, Any] | None = None) -> AccountInsightsResponse:
+        """Get account insights (async)."""
+        params = self._build_params(
+            account_id=account_id,
+            from_date=from_date,
+            to_date=to_date,
+        )
+        data = await self._client._aget('/v1/analytics/account-insights', params=params)
+        return AccountInsightsResponse.model_validate(data)
 
     def get_follower_stats(self, *, account_ids: str | None = None, profile_id: str | None = None, from_date: dict[str, Any] | None = None, to_date: dict[str, Any] | None = None, granularity: str | None = 'daily') -> FollowerStatsResponse:
         """Get follower statistics."""

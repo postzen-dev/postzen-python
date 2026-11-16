@@ -52,6 +52,23 @@ class CommentAutomationButton(BaseModel):
     ]
 
 
+class CommentAutomationActions(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    likeComment: Annotated[
+        bool | None,
+        Field(
+            description='Like the comment as the Page. Facebook only: true on an Instagram automation returns 400 unsupported.'
+        ),
+    ] = False
+    hideComment: Annotated[
+        bool | None,
+        Field(description='Hide the comment, so only its author still sees it.'),
+    ] = False
+
+
 class CommentAutomationLog(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -59,11 +76,16 @@ class CommentAutomationLog(BaseModel):
     )
     id: str
     commentId: str
-    platformPostId: str | None = None
+    platformPostId: Annotated[
+        str | None,
+        Field(
+            description='Instagram media or story id, or Facebook post id, the comment was on.'
+        ),
+    ] = None
     commenterId: str
     commenterName: str | None = None
     commentText: str | None = None
-    skipReason: (
+    skipReason: Annotated[
         Literal[
             'already_sent_to_contact',
             'automation_inactive',
@@ -74,9 +96,15 @@ class CommentAutomationLog(BaseModel):
             'contact_blocked',
             'contact_unsubscribed',
             'plan_limit',
+            'repeat_cooldown',
+            'reply_rate_limited',
+            'account_unavailable',
         ]
-        | None
-    ) = None
+        | None,
+        Field(
+            description='repeat_cooldown: the person triggered this automation inside repeatPolicy.cooldownHours. reply_rate_limited (TikTok): the account stayed over 100 replies per hour for 6 hours. account_unavailable (TikTok): the account was disconnected or needs reconnecting when the reply was due.'
+        ),
+    ] = None
     error: str | None = None
     sentMessageId: str | None = None
     commentReplyError: str | None = None
@@ -99,7 +127,12 @@ class CommentAutomationLog(BaseModel):
         ),
     ] = None
     gateMessageId: str | None = None
-    commenterIgsid: str | None = None
+    commenterIgsid: Annotated[
+        str | None,
+        Field(
+            description='Messaging id of the commenter: the Instagram-scoped id on Instagram, the Page-scoped id (PSID) on Facebook.'
+        ),
+    ] = None
     gateSentAt: Annotated[
         float | None, Field(description='Unix timestamp in milliseconds.')
     ] = None
@@ -149,9 +182,48 @@ class CommentAutomationLog(BaseModel):
             description="Why the follow-up was not sent: `replied` (they replied after the link), `window_closed` (Instagram's 24-hour window closed), `automation_inactive` (the automation was paused or deleted) or `follow_up_removed` (the follow-up was turned off)."
         ),
     ] = None
+    likeStatus: Annotated[
+        Literal['done', 'failed', 'skipped'] | None,
+        Field(
+            description='Outcome of actions.likeComment. Absent when the action is off.'
+        ),
+    ] = None
+    likeError: Annotated[
+        str | None, Field(description='Why liking the comment failed.')
+    ] = None
+    hideStatus: Annotated[
+        Literal['done', 'failed', 'skipped'] | None,
+        Field(
+            description='Outcome of actions.hideComment. Absent when the action is off.'
+        ),
+    ] = None
+    hideError: Annotated[
+        str | None, Field(description='Why hiding the comment failed.')
+    ] = None
+    commenterUsername: str | None = None
+    commentReplyText: Annotated[
+        str | None,
+        Field(
+            description='The public reply as posted, after variations and placeholders.'
+        ),
+    ] = None
+    commentReplyCommentId: Annotated[
+        str | None, Field(description='The id of the posted public reply.')
+    ] = None
 
 
 class Pagination(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    total: int
+    limit: Annotated[int, Field(ge=1, le=200)]
+    skip: Annotated[int, Field(ge=0)]
+    hasMore: bool
+
+
+class Pagination1(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
         populate_by_name=True,
@@ -168,7 +240,7 @@ class CommentAutomationLogsResponse(BaseModel):
         populate_by_name=True,
     )
     logs: list[CommentAutomationLog]
-    pagination: Pagination
+    pagination: Pagination1
 
 
 class Results(BaseModel):
@@ -314,38 +386,6 @@ class AnalyticsMetricTotals(BaseModel):
     views: float
 
 
-class AnalyticsMetrics(AnalyticsMetricTotals):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    engagementRate: Annotated[
-        float,
-        Field(
-            description='Interactions (likes + comments + shares + saves + clicks) divided by impressions, multiplied by 100 and rounded to two decimals. On platforms that report no impressions, such as Bluesky, the value is the interaction count multiplied by 100 and is not a rate.'
-        ),
-    ]
-    skipRate: Annotated[
-        float | None,
-        Field(
-            description='Instagram Reels only. The percentage (0 to 100) of initial views that skipped the Reel within its first 3 seconds, as estimated by Instagram. Omitted for every other post and until Instagram reports it. A later sync that cannot read it keeps the last reading, so it can be older than `lastUpdated`. On a post-level object, present only when the post has a single platform entry, because rates cannot be summed across accounts.'
-        ),
-    ] = None
-    avgWatchTimeMs: Annotated[
-        float | None,
-        Field(
-            description='Instagram Reels only. Average time spent playing the Reel, in milliseconds. Omitted and carried over under the same conditions as `skipRate`.'
-        ),
-    ] = None
-    totalWatchTimeMs: Annotated[
-        float | None,
-        Field(
-            description='Instagram Reels only. Total time spent playing the Reel across all plays, including replays, in milliseconds. Omitted and carried over under the same conditions as `skipRate`.'
-        ),
-    ] = None
-    lastUpdated: datetime | None
-
-
 class AnalyticsMediaItem(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -354,67 +394,6 @@ class AnalyticsMediaItem(BaseModel):
     type: str
     url: str
     thumbnail: str
-
-
-class PlatformAnalytics(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    platform: Literal[
-        'x',
-        'instagram',
-        'tiktok',
-        'linkedin',
-        'facebook',
-        'youtube',
-        'threads',
-        'pinterest',
-        'bluesky',
-        'telegram',
-    ]
-    status: str
-    platformPostId: str
-    accountId: str
-    accountUsername: str
-    analytics: AnalyticsMetrics
-    syncStatus: Literal['synced', 'pending', 'failed']
-    platformPostUrl: str | None
-    errorMessage: str | None
-
-
-class AnalyticsPost(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    postId: str
-    postzenPostId: str | None
-    status: str
-    content: str
-    scheduledFor: datetime
-    publishedAt: datetime
-    analytics: AnalyticsMetrics
-    platformAnalytics: list[PlatformAnalytics]
-    platform: Literal[
-        'x',
-        'instagram',
-        'tiktok',
-        'linkedin',
-        'facebook',
-        'youtube',
-        'threads',
-        'pinterest',
-        'bluesky',
-        'telegram',
-    ]
-    platformPostUrl: str | None
-    isExternal: bool
-    syncStatus: Literal['synced', 'pending', 'failed']
-    message: str | None
-    thumbnailUrl: str | None
-    mediaType: Literal['image', 'video', 'text', 'carousel'] | None
-    mediaItems: list[AnalyticsMediaItem]
 
 
 class AnalyticsOverview(BaseModel):
@@ -606,34 +585,6 @@ class SyncExternalPostsRequest(BaseModel):
     ] = None
 
 
-class ExternalSyncedPost(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    platform: Literal[
-        'x',
-        'instagram',
-        'tiktok',
-        'linkedin',
-        'facebook',
-        'youtube',
-        'threads',
-        'pinterest',
-        'bluesky',
-        'telegram',
-    ]
-    platformPostId: str
-    platformPostUrl: str
-    content: str
-    publishedAt: datetime
-    mediaType: str
-    mediaUrl: str
-    thumbnailUrl: str
-    mediaItems: list[AnalyticsMediaItem]
-    analytics: AnalyticsMetrics
-
-
 class Synced(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -642,17 +593,6 @@ class Synced(BaseModel):
     postsFound: float
     postsSynced: float
     skipped: bool
-
-
-class SyncExternalPostsResponse(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    synced: Synced
-    found: bool
-    post: ExternalSyncedPost | None
-    posts: list[ExternalSyncedPost]
 
 
 class ConnectCompleteErrorResponse(BaseModel):
@@ -721,6 +661,7 @@ class PaymentRequiredError(BaseModel):
         'xRequiresPaymentMethod',
         'accountPaused',
         'freePostLimitExceeded',
+        'freeInboxSendLimitExceeded',
     ]
     documentationUrl: str
     dashboardUrl: str
@@ -863,6 +804,12 @@ class Account(BaseModel):
         str | None,
         Field(
             description='Default Pinterest board name. Present when Pinterest returned a name for the selected default board.'
+        ),
+    ] = None
+    connectionLane: Annotated[
+        Literal['business'] | None,
+        Field(
+            description="TikTok only. `business` when the account is connected through PostZen's TikTok for Business app, which every new TikTok connection uses. Absent for a TikTok account connected earlier and for every other platform. The lane decides video privacy, comments, and insights; see the TikTok platform guide."
         ),
     ] = None
 
@@ -1025,85 +972,27 @@ class From(BaseModel):
     ]
 
 
-class InboxComment(BaseModel):
+class InboxCommentAttachment(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
         populate_by_name=True,
     )
-    id: Annotated[
-        str,
+    type: Literal['image', 'video', 'sticker', 'gif', 'share', 'file']
+    imageUrl: Annotated[
+        str | None,
         Field(
-            description='Platform comment id. Pass it as `commentId` to the reply, delete, and hide endpoints.'
-        ),
-    ]
-    message: Annotated[str, Field(description='Comment body as plain text.')]
-    createdTime: Annotated[
-        datetime, Field(description='When the platform recorded the comment.')
-    ]
-    from_: Annotated[From, Field(alias='from', description='Author of the comment.')]
-    likeCount: Annotated[
-        int | None,
-        Field(
-            description='Likes on the comment, when the platform reports a count. Threads never does.'
+            description="Image, or a video's preview image, when the platform returned one."
         ),
     ] = None
-    replyCount: Annotated[
-        int | None,
-        Field(description='Replies to the comment, when the platform reports a count.'),
-    ] = None
-    platform: Annotated[
-        Literal['instagram', 'facebook', 'threads'],
-        Field(description='Platform the comment lives on.'),
-    ]
     url: Annotated[
         str | None,
-        Field(description='Permalink to the comment, when the platform returns one.'),
+        Field(
+            description='The attachment itself or the shared link, when the platform returned one.'
+        ),
     ] = None
-    replies: Annotated[
-        list[InboxComment],
-        Field(
-            description="First page of nested replies, when the listing returned them cheaply. Instagram threads are two levels deep, so a reply's own `replies` is always empty."
-        ),
-    ]
-    repliesHasMore: Annotated[
-        bool,
-        Field(
-            description="True when the comment has replies beyond the ones in `replies`. Fetch them by passing this comment's id as `commentId`."
-        ),
-    ]
-    canReply: Annotated[
-        bool,
-        Field(
-            description="True when the connected account's granted scopes and the platform's own rules allow replying to this comment."
-        ),
-    ]
-    canDelete: Annotated[
-        bool,
-        Field(
-            description='True when this comment can be deleted. Facebook reports it per comment; Threads reports it only for replies the connected account wrote.'
-        ),
-    ]
-    canHide: Annotated[
-        bool,
-        Field(
-            description="True when this comment can be hidden. Facebook reports it per comment; on Threads only top-level replies on the account's own posts qualify."
-        ),
-    ]
-    isHidden: Annotated[
-        bool,
-        Field(
-            description="True when the comment is currently hidden. Threads' `HIDDEN` and `COVERED` states both map to true."
-        ),
-    ]
-    parentId: Annotated[
-        str | None,
-        Field(
-            description='Comment this one replies to, or `null` when it is a top-level comment on the post.'
-        ),
-    ]
 
 
-class Pagination1(BaseModel):
+class Pagination2(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
         populate_by_name=True,
@@ -1125,7 +1014,7 @@ class Meta(BaseModel):
         populate_by_name=True,
     )
     platform: Annotated[
-        Literal['instagram', 'facebook', 'threads'],
+        Literal['instagram', 'facebook', 'threads', 'tiktok'],
         Field(description='Platform the comment lives on.'),
     ]
     postId: Annotated[
@@ -1142,17 +1031,6 @@ class Meta(BaseModel):
     ]
 
 
-class InboxCommentsResponse(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    status: Literal['success']
-    comments: list[InboxComment]
-    pagination: Pagination1
-    meta: Meta
-
-
 class InboxReplyRequest(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -1161,14 +1039,14 @@ class InboxReplyRequest(BaseModel):
     accountId: Annotated[
         str,
         Field(
-            description='PostZen account id of the connected Instagram, Facebook, or Threads account that owns the post.'
+            description='PostZen account id of the connected Instagram, Facebook, Threads, or TikTok account that owns the post.'
         ),
     ]
     message: Annotated[str, Field(description='Comment text to publish.')]
     commentId: Annotated[
         str | None,
         Field(
-            description='Reply to this comment instead of commenting on the post. On Instagram a reply to a reply is redirected to its top-level parent.'
+            description='Reply to this comment instead of commenting on the post. On Instagram and TikTok a reply to a reply is redirected to its top-level parent.'
         ),
     ] = None
     attachmentUrl: Annotated[
@@ -1212,7 +1090,7 @@ class InboxHideRequest(BaseModel):
     accountId: Annotated[
         str,
         Field(
-            description='PostZen account id of the connected Instagram, Facebook, or Threads account that owns the post.'
+            description='PostZen account id of the connected Instagram, Facebook, Threads, or TikTok account that owns the post.'
         ),
     ]
 
@@ -1228,7 +1106,26 @@ class InboxHideResponse(BaseModel):
         bool, Field(description="The comment's hidden state after the call.")
     ]
     platform: Annotated[
-        Literal['instagram', 'facebook', 'threads'],
+        Literal['instagram', 'facebook', 'threads', 'tiktok'],
+        Field(description='Platform the comment lives on.'),
+    ]
+
+
+class InboxLikeResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    status: Literal['success']
+    commentId: Annotated[str, Field(description='Platform id of the comment.')]
+    liked: Annotated[
+        bool,
+        Field(
+            description='Whether the connected Page or TikTok account likes the comment after the call.'
+        ),
+    ]
+    platform: Annotated[
+        Literal['facebook', 'tiktok'],
         Field(description='Platform the comment lives on.'),
     ]
 
@@ -1250,7 +1147,7 @@ class InboxErrorResponse(ErrorResponse):
     code: Annotated[
         str | None,
         Field(
-            description="Machine-readable failure reason. PostZen's own reasons are `accountNotFound`, `forbidden`, `platformUnsupported`, `platformCapabilityMissing`, `connectionDead`, `postNotFound`, `postNotPublished`, `attachmentUnsupported`, and `publishPending` (Threads accepted the reply container but had not published it yet — the reply may still appear, so check the thread before retrying). Failures raised by the platform carry the platform's own error code instead, which for Meta is a numeric string such as `100` or `190`. Absent on plain parameter-validation errors and on PostZen's own rate-limit response."
+            description="Machine-readable failure reason. PostZen's own reasons are `accountNotFound`, `forbidden`, `platformUnsupported`, `platformCapabilityMissing`, `connectionDead`, `postNotFound`, `postNotPublished`, `attachmentUnsupported`, `unsupported` (the platform has no API for this action, such as liking an Instagram comment, or does not allow it on this comment, such as deleting someone else's TikTok comment), and `publishPending` (Threads accepted the reply container but had not published it yet — the reply may still appear, so check the thread before retrying). Failures raised by the platform carry the platform's own error code instead, which for Meta is a numeric string such as `100` or `190`. Absent on plain parameter-validation errors and on PostZen's own rate-limit response."
         ),
     ] = None
     platform: Annotated[
@@ -1265,6 +1162,129 @@ class InboxErrorResponse(ErrorResponse):
             description="The platform's own error message, present when the failure came from the platform rather than from PostZen."
         ),
     ] = None
+
+
+class InboxCommentedPost(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    id: Annotated[
+        str,
+        Field(
+            description="The platform's post id. Use it as `{postId}` on `GET /v1/inbox/comments/{postId}` with this `accountId`."
+        ),
+    ]
+    platform: Literal['instagram', 'facebook', 'threads', 'tiktok']
+    accountId: str
+    accountUsername: str
+    content: Annotated[
+        str | None,
+        Field(description='Caption or text. Absent when the platform reports none.'),
+    ] = None
+    picture: Annotated[
+        str | None,
+        Field(
+            description='Thumbnail URL when known. Platform CDN links can expire. Absent in the summary view.'
+        ),
+    ] = None
+    contentTruncated: Annotated[
+        Literal[True] | None,
+        Field(
+            description='Present, and true, only when the summary view cut `content`.'
+        ),
+    ] = None
+    permalink: str | None = None
+    createdTime: datetime
+    commentCount: Annotated[
+        int | None,
+        Field(
+            description='Comment count the platform reported at the last refresh. Absent when the platform reports none (Threads).'
+        ),
+    ] = None
+    likeCount: Annotated[
+        int | None,
+        Field(
+            description="Likes on the post as the platform reported them at the last refresh: Instagram `like_count`, the Facebook post's `likes` summary total (Like reactions only, not other reactions), and the TikTok video's `likes`. Omitted for Threads, and for Instagram posts whose owner hid like counts. Never 0 for unknown."
+        ),
+    ] = None
+
+
+class InboxCommentedPostsPagination(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    hasMore: bool
+    nextCursor: Annotated[
+        str | None, Field(description='Present when `hasMore` is true.')
+    ] = None
+
+
+class InboxCommentedPostsFailedAccount(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    accountId: str
+    accountUsername: str
+    platform: Literal['instagram', 'facebook', 'threads', 'tiktok']
+    error: Annotated[
+        str,
+        Field(
+            description='Why the refresh failed, in PostZen or the platform’s own words.'
+        ),
+    ]
+    code: Annotated[
+        str,
+        Field(
+            description="`connection_dead` (reauthorize the account), `refresh_failed` (unexpected failure), another PostZen context code, or the platform's own error code."
+        ),
+    ]
+    retryAfter: Annotated[
+        int | None,
+        Field(
+            description='Seconds to wait before the account can be refreshed, when throttled.'
+        ),
+    ] = None
+
+
+class AccountsSkippedItem(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    accountId: str
+    platform: Literal['tiktok']
+
+
+class InboxCommentedPostsMeta(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    accountsQueried: Annotated[
+        int, Field(description='Accounts whose stored posts this page read.')
+    ]
+    accountsFailed: int
+    failedAccounts: list[InboxCommentedPostsFailedAccount]
+    lastUpdated: datetime
+    accountsSkipped: Annotated[
+        list[AccountsSkippedItem],
+        Field(
+            description='TikTok accounts not connected through the TikTok for Business app. Never queried; reconnecting moves them to the Business app.'
+        ),
+    ]
+
+
+class InboxCommentedPostsResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    data: list[InboxCommentedPost]
+    pagination: InboxCommentedPostsPagination
+    meta: InboxCommentedPostsMeta
 
 
 class Participant(BaseModel):
@@ -1289,7 +1309,8 @@ class InboxConversation(BaseModel):
         ),
     ]
     platform: Annotated[
-        Literal['instagram'], Field(description='Platform the thread lives on.')
+        Literal['instagram', 'facebook'],
+        Field(description='Platform the thread lives on.'),
     ]
     accountId: Annotated[
         str, Field(description='PostZen account id the thread belongs to.')
@@ -1303,7 +1324,7 @@ class InboxConversation(BaseModel):
     participantId: Annotated[
         str | None,
         Field(
-            description="The other party's platform id (the IGSID on Instagram). Absent when the platform did not name the participant."
+            description="The other party's platform id: the IGSID on Instagram, the Page-scoped id (PSID) on Facebook. Absent when the platform did not name the participant."
         ),
     ] = None
     participantName: str | None = None
@@ -1322,6 +1343,18 @@ class InboxConversation(BaseModel):
         ),
     ] = None
     lastMessageAt: datetime | None = None
+    lastInboundAt: Annotated[
+        datetime | None,
+        Field(
+            description='When the other participant last sent a message that PostZen has synced, or null when none is known; it reflects synced messages, so it can lag Meta by a sync interval.'
+        ),
+    ]
+    replyWindowClosesAt: Annotated[
+        datetime | None,
+        Field(
+            description="`lastInboundAt` plus 24 hours, the end of Meta's reply window, or null when `lastInboundAt` is null; it reflects synced messages and can lag by a sync interval, and Meta makes the final decision on every send."
+        ),
+    ]
     updatedTime: Annotated[
         datetime,
         Field(
@@ -1343,7 +1376,7 @@ class InboxConversation(BaseModel):
     url: Annotated[
         str | None,
         Field(
-            description="Deep link into the platform's own inbox, when the platform reports one. Instagram has no equivalent, so it is currently always absent."
+            description="Deep link into the platform's own inbox, when the platform reports one. Messenger threads carry one when Meta returns it; Instagram has no equivalent, so it is always absent there."
         ),
     ] = None
 
@@ -1369,7 +1402,7 @@ class InboxDmFailedAccount(BaseModel):
     )
     accountId: str
     accountUsername: str
-    platform: Literal['instagram']
+    platform: Literal['instagram', 'facebook']
     error: Annotated[
         str,
         Field(
@@ -1431,7 +1464,7 @@ class Conversation(BaseModel):
         populate_by_name=True,
     )
     id: str
-    platform: Literal['instagram']
+    platform: Literal['instagram', 'facebook']
     accountId: str
     participantName: str | None = None
     participantUsername: str | None = None
@@ -1439,6 +1472,18 @@ class Conversation(BaseModel):
     status: Literal['active', 'archived']
     lastMessage: str | None = None
     lastMessageAt: datetime | None = None
+    lastInboundAt: Annotated[
+        datetime | None,
+        Field(
+            description='When the other participant last sent a message that PostZen has synced, or null when none is known; it reflects synced messages, so it can lag Meta by a sync interval.'
+        ),
+    ]
+    replyWindowClosesAt: Annotated[
+        datetime | None,
+        Field(
+            description="`lastInboundAt` plus 24 hours, the end of Meta's reply window, or null when `lastInboundAt` is null; it reflects synced messages and can lag by a sync interval, and Meta makes the final decision on every send."
+        ),
+    ]
 
 
 class InboxConversationSearchHit(BaseModel):
@@ -1485,7 +1530,7 @@ class Data1(BaseModel):
     id: str
     accountId: str
     status: Literal['active', 'archived']
-    platform: Literal['instagram']
+    platform: Literal['instagram', 'facebook']
     updatedAt: datetime
 
 
@@ -1522,6 +1567,19 @@ class InboxConversationReadResponse(BaseModel):
     ]
 
 
+class InboxTypingResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    success: Annotated[
+        bool,
+        Field(
+            description='True when Meta accepted the indicator. False when it declined or PostZen could not resolve the recipient; there is nothing to retry.'
+        ),
+    ]
+
+
 class InboxMessageAttachment(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -1544,9 +1602,9 @@ class InboxMessageTemplateButton(BaseModel):
         populate_by_name=True,
     )
     type: Annotated[
-        Literal['url', 'postback'],
+        Literal['url', 'postback', 'phone'],
         Field(
-            description='`url` opens `url` in a browser. `postback` is a reply button handled inside Instagram; its payload is never exposed.'
+            description='`url` opens `url` in a browser. `postback` is a reply button; its payload is not exposed here, and a tap arrives as an incoming message carrying `postbackPayload`. `phone` (Facebook only) starts a call; the number is not exposed.'
         ),
     ]
     title: str
@@ -1588,6 +1646,15 @@ class InboxMessageTemplate(BaseModel):
     ]
 
 
+class Reaction(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    emoji: str
+    fromMe: bool
+
+
 class InboxMessage(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -1596,11 +1663,11 @@ class InboxMessage(BaseModel):
     id: Annotated[str, Field(description='Platform message id.')]
     conversationId: str
     accountId: str
-    platform: Literal['instagram']
+    platform: Literal['instagram', 'facebook']
     message: Annotated[
         str | None,
         Field(
-            description='Message text. Absent on an attachment-only message, and on older Instagram messages the platform no longer returns text for.'
+            description='Message text. Absent on an attachment-only message, and on older messages the platform no longer returns text for.'
         ),
     ] = None
     senderId: str | None = None
@@ -1631,6 +1698,30 @@ class InboxMessage(BaseModel):
             description='Instagram only, and present only when the platform said so.'
         ),
     ] = None
+    reactions: Annotated[
+        list[Reaction] | None,
+        Field(
+            description="Reactions on a Facebook Messenger message. Meta reports them through notifications only, so they are present on messages that were reacted to while the Page was connected with Messenger access. `fromMe` is true for the connected Page's own reaction."
+        ),
+    ] = None
+    postbackPayload: Annotated[
+        str | None,
+        Field(
+            description='Payload of the `postback` button the person tapped, when this message is that tap. Payloads PostZen uses for its own comment automations are never exposed.'
+        ),
+    ] = None
+    quickReplyPayload: Annotated[
+        str | None,
+        Field(
+            description='Payload of the quick reply the person tapped, when this message is that tap.'
+        ),
+    ] = None
+    editedAt: Annotated[
+        datetime | None,
+        Field(
+            description='When the sender last edited the message. Present only when the platform reported an edit.'
+        ),
+    ] = None
 
 
 class InboxMessagesResponse(BaseModel):
@@ -1645,6 +1736,128 @@ class InboxMessagesResponse(BaseModel):
     lastUpdated: datetime
 
 
+class InboxMessageQuickReply(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    title: Annotated[
+        str, Field(description='Chip label. Trimmed.', max_length=20, min_length=1)
+    ]
+    payload: Annotated[
+        str,
+        Field(
+            description="Sent back verbatim as `quickReplyPayload` on the person's next message when they tap the chip. Must not start with `pz:`, which is reserved.",
+            max_length=1000,
+            min_length=1,
+        ),
+    ]
+    imageUrl: Annotated[
+        str | None,
+        Field(
+            description='Public HTTPS icon shown on the chip. Facebook only: Instagram quick replies are text only, and an `imageUrl` there answers `400 unsupported`.',
+            pattern='^https://',
+        ),
+    ] = None
+
+
+class InboxMessageSendButton1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    type: Literal['url']
+    title: Annotated[str, Field(max_length=20, min_length=1)]
+    url: Annotated[
+        str,
+        Field(
+            description='Public HTTP(S) URL opened in a browser; private hosts and embedded credentials are rejected.',
+            pattern='^https?://',
+        ),
+    ]
+
+
+class InboxMessageSendButton2(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    type: Literal['postback']
+    title: Annotated[str, Field(max_length=20, min_length=1)]
+    payload: Annotated[
+        str,
+        Field(
+            description='Sent back verbatim as `postbackPayload` when the person taps the button. Must not start with `pz:`, which is reserved.',
+            max_length=1000,
+            min_length=1,
+        ),
+    ]
+
+
+class InboxMessageSendButton3(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    type: Literal['phone']
+    title: Annotated[str, Field(max_length=20, min_length=1)]
+    phone: Annotated[
+        str,
+        Field(
+            description='E.164 number to call, such as `+16505551234`. Facebook only: Instagram answers `400 unsupported`.',
+            pattern='^\\+[1-9]\\d{6,14}$',
+        ),
+    ]
+
+
+class InboxMessageSendTemplateElement(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    title: Annotated[
+        str,
+        Field(
+            description='Card title. Trimmed. A card needs at least one of `subtitle`, `imageUrl`, or a button besides its title.',
+            max_length=80,
+            min_length=1,
+        ),
+    ]
+    subtitle: Annotated[
+        str | None, Field(description='Optional line under the title.', max_length=80)
+    ] = None
+    imageUrl: Annotated[
+        str | None,
+        Field(
+            description='Public HTTPS image URL that Meta fetches.', pattern='^https://'
+        ),
+    ] = None
+    buttons: Annotated[
+        list[
+            InboxMessageSendButton1 | InboxMessageSendButton2 | InboxMessageSendButton3
+        ]
+        | None,
+        Field(description='Up to three buttons under the card.', max_length=3),
+    ] = None
+
+
+class InboxMessageSendTemplate(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    type: Literal['generic']
+    imageAspectRatio: Annotated[
+        Literal['horizontal', 'square'] | None,
+        Field(
+            description="Facebook only: Instagram answers `400 unsupported`. Meta's default is `horizontal`."
+        ),
+    ] = None
+    elements: Annotated[
+        list[InboxMessageSendTemplateElement], Field(max_length=10, min_length=1)
+    ]
+
+
 class InboxMessageSendRequest(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -1656,7 +1869,7 @@ class InboxMessageSendRequest(BaseModel):
     message: Annotated[
         str | None,
         Field(
-            description='Message text. Cannot be combined with `attachmentUrl`: Meta accepts one payload per call, so a request carrying both is rejected with a 400 rather than silently sending half of it.'
+            description='Message text. At most 1000 UTF-8 bytes on Instagram and 2000 characters on Facebook, or 640 characters when `buttons` are attached. Required with `quickReplies` or `buttons`; cannot be combined with `attachmentUrl` or `template`.'
         ),
     ] = None
     attachmentUrl: Annotated[
@@ -1668,6 +1881,43 @@ class InboxMessageSendRequest(BaseModel):
     attachmentType: Annotated[
         Literal['image', 'video', 'audio', 'file'] | None,
         Field(description='Required whenever `attachmentUrl` is set.'),
+    ] = None
+    quickReplies: Annotated[
+        list[InboxMessageQuickReply] | None,
+        Field(
+            description='Tappable chips shown under `message`. Requires `message`; cannot be combined with `buttons` or `template`.',
+            max_length=13,
+            min_length=1,
+        ),
+    ] = None
+    buttons: Annotated[
+        list[
+            InboxMessageSendButton1 | InboxMessageSendButton2 | InboxMessageSendButton3
+        ]
+        | None,
+        Field(
+            description="Buttons under `message`, sent as Meta's button template. Requires `message` (at most 640 characters); cannot be combined with `quickReplies` or `template`.",
+            max_length=3,
+            min_length=1,
+        ),
+    ] = None
+    template: Annotated[
+        InboxMessageSendTemplate | None,
+        Field(
+            description='Image card or carousel sent instead of text. Cannot be combined with `message`, `attachmentUrl`, `buttons` or `quickReplies`.'
+        ),
+    ] = None
+    messagingType: Annotated[
+        Literal['RESPONSE', 'UPDATE', 'MESSAGE_TAG'] | None,
+        Field(
+            description="Meta's `messaging_type`. Facebook sends `RESPONSE` when it is omitted; Instagram sends none unless you set it. `MESSAGE_TAG` requires `messageTag`."
+        ),
+    ] = None
+    messageTag: Annotated[
+        Literal['HUMAN_AGENT'] | None,
+        Field(
+            description='Requires `messagingType: MESSAGE_TAG`. `HUMAN_AGENT` lets a person on your team answer after the 24-hour window has closed, and works only when the Meta app has been approved for the Human Agent feature. Meta retired `CONFIRMED_EVENT_UPDATE`, `ACCOUNT_UPDATE` and `POST_PURCHASE_UPDATE` on 2026-04-27; sending one is a 400.'
+        ),
     ] = None
 
 
@@ -1691,6 +1941,92 @@ class InboxMessageSendResponse(BaseModel):
     data: Data2
 
 
+class InboxMessageReactionRequest(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    accountId: Annotated[
+        str, Field(description='PostZen account id that owns the conversation.')
+    ]
+    emoji: Annotated[
+        str,
+        Field(
+            description='The reaction emoji. Up to 16 code points, so skin tones and joined emoji fit.',
+            max_length=16,
+            min_length=1,
+        ),
+    ]
+
+
+class InboxMessageReactionResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    success: Literal[True]
+    message: Annotated[
+        str, Field(description='`Reaction added.` or `Reaction removed.`')
+    ]
+
+
+class InboxPrivateReplyRequest(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    accountId: Annotated[
+        str,
+        Field(
+            description='PostZen account id of the connected Instagram account or Facebook Page that received the comment.'
+        ),
+    ]
+    message: Annotated[
+        str,
+        Field(
+            description='Reply text. At most 1000 UTF-8 bytes on Instagram and 2000 characters on Facebook, or 640 characters when `buttons` are attached.'
+        ),
+    ]
+    quickReplies: Annotated[
+        list[InboxMessageQuickReply] | None,
+        Field(
+            description='Tappable chips shown under the reply. Cannot be combined with `buttons`.',
+            max_length=13,
+            min_length=1,
+        ),
+    ] = None
+    buttons: Annotated[
+        list[
+            InboxMessageSendButton1 | InboxMessageSendButton2 | InboxMessageSendButton3
+        ]
+        | None,
+        Field(
+            description='Buttons under the reply. `phone` buttons are Facebook only. Cannot be combined with `quickReplies`.',
+            max_length=3,
+            min_length=1,
+        ),
+    ] = None
+
+
+class Data3(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    messageId: Annotated[str, Field(description='Platform id of the sent message.')]
+    commentId: Annotated[str, Field(description='The comment the reply answers.')]
+    platform: Literal['instagram', 'facebook']
+
+
+class InboxPrivateReplyResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    success: Literal[True]
+    data: Data3
+
+
 class PlatformError(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -1710,7 +2046,13 @@ class InboxDmErrorResponse(ErrorResponse):
     code: Annotated[
         str | None,
         Field(
-            description="Machine-readable failure reason. PostZen's own reasons are `accountNotFound`, `conversationNotFound`, `forbidden`, `platformUnsupported`, `platformCapabilityMissing`, `connectionDead`, `idempotencyConflict`, and `idempotencyInFlight`. `PLATFORM_LIMITATION` means the platform refused a send it could accept at another time — the 24-hour window has closed, or the recipient is unavailable — rather than that the request was wrong. Other platform failures carry the platform's own error code, which for Meta is a numeric string such as `100` or `190`. Absent on plain parameter-validation errors and on PostZen's own rate-limit response."
+            description="Machine-readable failure reason. PostZen's own reasons are `accountNotFound`, `conversationNotFound`, `messageNotFound`, `forbidden`, `platformUnsupported`, `platformCapabilityMissing`, `connectionDead`, `unsupported` (valid in general, but not on this account's platform), `idempotencyConflict`, `idempotencyInFlight`, `providerOutcomeUnknown`, and `privateReplyConsumed`. `PLATFORM_LIMITATION` means the platform refused a send it could accept at another time (the 24-hour window has closed, or the recipient is unavailable) rather than that the request was wrong. `notThreadOwner` means another app connected to the Facebook Page controls the Messenger conversation. Other platform failures carry the platform's own error code, which for Meta is a numeric string such as `100` or `190`. Absent on plain parameter-validation errors and on PostZen's own rate-limit response."
+        ),
+    ] = None
+    param: Annotated[
+        str | None,
+        Field(
+            description='The request field that failed validation, down to the array index (`buttons[1].url`). Present when the message body failed validation.'
         ),
     ] = None
     platform: Annotated[
@@ -1723,6 +2065,18 @@ class InboxDmErrorResponse(ErrorResponse):
         PlatformError | None,
         Field(
             description="Meta's own error envelope, passed through untouched. Fields Meta did not report are absent rather than null."
+        ),
+    ] = None
+    lastInboundAt: Annotated[
+        datetime | None,
+        Field(
+            description="Present only on a send refused for the 24-hour reply window: the conversation's stored `lastInboundAt` that the `error` text was written from."
+        ),
+    ] = None
+    replyWindowClosesAt: Annotated[
+        datetime | None,
+        Field(
+            description='Present alongside `lastInboundAt`: the stored end of the reply window, which can lag Meta by a sync interval.'
         ),
     ] = None
 
@@ -2773,7 +3127,7 @@ class WebhookMessageEventMessage(BaseModel):
     direction: Annotated[
         Literal['incoming', 'outgoing'],
         Field(
-            description='`incoming` for message.received, `outgoing` for message.sent.'
+            description='`incoming` for message.received and message.edited, `outgoing` for message.sent.'
         ),
     ]
     text: Annotated[str | None, Field(description='Message text, when present.')] = None
@@ -2788,11 +3142,29 @@ class WebhookMessageEventMessage(BaseModel):
         str | None, Field(description='Display name of the sender.')
     ] = None
     createdAt: Annotated[datetime, Field(description='When the message was sent.')]
+    editedAt: Annotated[
+        datetime | None,
+        Field(
+            description='When the person edited the message. Present only on `message.edited`.'
+        ),
+    ] = None
     storyReply: Annotated[
         bool | None, Field(description='True when the message replies to a story.')
     ] = None
     isStoryMention: Annotated[
         bool | None, Field(description='True when the message is a story mention.')
+    ] = None
+    postbackPayload: Annotated[
+        str | None,
+        Field(
+            description='Payload of the postback button the person tapped; `text` holds the button title. Present only on an incoming button tap.'
+        ),
+    ] = None
+    quickReplyPayload: Annotated[
+        str | None,
+        Field(
+            description='Payload of the quick reply the person tapped; `text` holds the quick reply title. Present only on an incoming quick reply tap.'
+        ),
     ] = None
     source: Annotated[
         Literal['dashboard', 'api', 'automation', 'sync'],
@@ -2820,6 +3192,66 @@ class WebhookMessageEventData(BaseModel):
         populate_by_name=True,
     )
     message: WebhookMessageEventMessage
+
+
+class WebhookReactionEventReaction(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    action: Annotated[
+        Literal['react', 'unreact'],
+        Field(
+            description='`react` when the person added or changed their reaction, `unreact` when they removed it.'
+        ),
+    ]
+    emoji: Annotated[
+        str | None,
+        Field(description='The reaction emoji. Present only when `action` is `react`.'),
+    ] = None
+    messageId: Annotated[
+        str, Field(description='Platform id of the message the reaction is on.')
+    ]
+    conversationId: Annotated[
+        str,
+        Field(
+            description='Platform conversation id, the `conversationId` the inbox endpoints accept.'
+        ),
+    ]
+    accountId: Annotated[str, Field(description='PostZen account id.')]
+    profileId: Annotated[str, Field(description="The account's profile.")]
+    platform: Annotated[
+        Literal[
+            'x',
+            'instagram',
+            'tiktok',
+            'linkedin',
+            'facebook',
+            'youtube',
+            'threads',
+            'pinterest',
+            'bluesky',
+            'telegram',
+        ],
+        Field(
+            description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
+        ),
+    ]
+    senderId: Annotated[
+        str, Field(description='Platform id of the person who reacted.')
+    ]
+    createdAt: Annotated[
+        datetime,
+        Field(description='When the person reacted or removed their reaction.'),
+    ]
+
+
+class WebhookReactionEventData(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    reaction: WebhookReactionEventReaction
 
 
 class WebhookConversationEventConversation(BaseModel):
@@ -3102,12 +3534,31 @@ class WebhookMessageEvent(BaseModel):
             description='Event id (`evt_…`). Stable across automatic retries and manual redeliveries; deduplicate on it.'
         ),
     ]
-    type: Literal['message.received', 'message.sent']
+    type: Literal['message.received', 'message.sent', 'message.edited']
     apiVersion: Annotated[
         str, Field(description='Payload version.', examples=['2026-08-06'])
     ]
     createdAt: Annotated[datetime, Field(description='When the event was created.')]
     data: WebhookMessageEventData
+
+
+class WebhookReactionEvent(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    id: Annotated[
+        str,
+        Field(
+            description='Event id (`evt_…`). Stable across automatic retries and manual redeliveries; deduplicate on it.'
+        ),
+    ]
+    type: Literal['reaction.received']
+    apiVersion: Annotated[
+        str, Field(description='Payload version.', examples=['2026-08-06'])
+    ]
+    createdAt: Annotated[datetime, Field(description='When the event was created.')]
+    data: WebhookReactionEventData
 
 
 class WebhookCommentEvent(BaseModel):
@@ -3232,6 +3683,8 @@ class Webhook(BaseModel):
                 'conversation.started',
                 'message.received',
                 'message.sent',
+                'message.edited',
+                'reaction.received',
                 'comment.received',
                 'contact.tag_added',
                 'contact.tag_removed',
@@ -3294,6 +3747,8 @@ class WebhookCreateRequest(BaseModel):
                 'conversation.started',
                 'message.received',
                 'message.sent',
+                'message.edited',
+                'reaction.received',
                 'comment.received',
                 'contact.tag_added',
                 'contact.tag_removed',
@@ -3354,6 +3809,8 @@ class WebhookUpdateRequest(BaseModel):
                 'conversation.started',
                 'message.received',
                 'message.sent',
+                'message.edited',
+                'reaction.received',
                 'comment.received',
                 'contact.tag_added',
                 'contact.tag_removed',
@@ -3416,6 +3873,8 @@ class WebhookDelivery(BaseModel):
             'conversation.started',
             'message.received',
             'message.sent',
+            'message.edited',
+            'reaction.received',
             'comment.received',
             'contact.tag_added',
             'contact.tag_removed',
@@ -4604,6 +5063,230 @@ class ContactBulkCreateResponse(BaseModel):
     ]
 
 
+class ImpressionSource(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    source: str
+    percent: float
+
+
+class RetentionItem(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    second: float
+    percent: float
+
+
+class AudienceGender(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    gender: str
+    percent: float
+
+
+class AudienceCountry(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    country: str
+    percent: float
+
+
+class VideoInsights(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    impressionSources: Annotated[
+        list[ImpressionSource] | None,
+        Field(
+            description='Where views came from, as slugs such as for_you, follow, search or hashtag.'
+        ),
+    ] = None
+    retention: Annotated[
+        list[RetentionItem] | None,
+        Field(
+            description='Share of viewers still watching at each second, at most 60 points.'
+        ),
+    ] = None
+    audienceGenders: list[AudienceGender] | None = None
+    audienceCountries: Annotated[
+        list[AudienceCountry] | None,
+        Field(description='Top 10 viewer countries, ISO 3166-1 alpha-2.'),
+    ] = None
+    observedAt: datetime
+
+
+class DateRange1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    from_: Annotated[date_aliased, Field(alias='from')]
+    to: date_aliased
+
+
+class DailyItem(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    date: date_aliased
+    videoViews: float | None = None
+    profileViews: float | None = None
+    likes: float | None = None
+    comments: float | None = None
+    shares: float | None = None
+    uniqueVideoViews: float | None = None
+    newFollowers: float | None = None
+    lostFollowers: float | None = None
+    netFollowers: float | None = None
+    engagedAudience: float | None = None
+    bioLinkClicks: float | None = None
+    phoneNumberClicks: float | None = None
+    leadSubmissions: float | None = None
+    appDownloadClicks: float | None = None
+    emailClicks: float | None = None
+    addressClicks: float | None = None
+    activityByHour: Annotated[
+        list[float] | None, Field(description='24 values, index = UTC hour.')
+    ] = None
+
+
+class Totals(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    videoViews: float | None = None
+    profileViews: float | None = None
+    likes: float | None = None
+    comments: float | None = None
+    shares: float | None = None
+    uniqueVideoViews: float | None = None
+    newFollowers: float | None = None
+    lostFollowers: float | None = None
+    netFollowers: float | None = None
+    engagedAudience: float | None = None
+    bioLinkClicks: float | None = None
+    phoneNumberClicks: float | None = None
+    leadSubmissions: float | None = None
+    appDownloadClicks: float | None = None
+    emailClicks: float | None = None
+    addressClicks: float | None = None
+
+
+class Age(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    age: str
+    percent: float
+
+
+class Gender(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    gender: str
+    percent: float
+
+
+class Country(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    country: str
+    percent: float
+
+
+class City(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    city: str
+    percent: float
+
+
+class Audience(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    ages: list[Age] | None = None
+    genders: list[Gender] | None = None
+    countries: list[Country] | None = None
+    cities: list[City] | None = None
+    observedAt: datetime | None = None
+
+
+class Availability(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    daily: Literal['available', 'scope_missing']
+    audience: Literal['available', 'insufficient_followers', 'scope_missing']
+
+
+class AccountInsightsResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    accountId: str
+    platform: Literal['tiktok']
+    connectionLane: Literal['business']
+    dateRange: DateRange1
+    followers: float | None
+    daily: Annotated[
+        list[DailyItem],
+        Field(
+            description='One entry per UTC day with data. A metric TikTok did not report for a day is omitted, never 0.'
+        ),
+    ]
+    totals: Annotated[
+        Totals,
+        Field(
+            description='Sum of each metric over the range; omitted when no day reported it.'
+        ),
+    ]
+    audience: Annotated[
+        Audience | None,
+        Field(
+            description='Latest follower demographics. TikTok returns them from 100 followers.'
+        ),
+    ]
+    availability: Availability
+
+
+class CommentAutomationRepeatPolicy(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    mode: Literal['once', 'every_comment']
+    cooldownHours: Annotated[
+        int | None,
+        Field(
+            description='Only valid with mode every_comment. On PATCH, omit it from the object to clear it.',
+            ge=1,
+            le=720,
+        ),
+    ] = None
+
+
 class CommentAutomation(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -4611,7 +5294,9 @@ class CommentAutomation(BaseModel):
     )
     accountId: Annotated[
         str,
-        Field(description='Connected Instagram account id. Immutable after creation.'),
+        Field(
+            description='Connected Instagram account, Facebook Page or TikTok business account id. Immutable after creation.'
+        ),
     ]
     profileId: Annotated[
         str, Field(description='If supplied, must equal the account profile.')
@@ -4619,17 +5304,22 @@ class CommentAutomation(BaseModel):
     name: Annotated[
         str, Field(description='Trimmed name.', max_length=120, min_length=1)
     ]
-    trigger: Literal['comment', 'story_reply']
+    trigger: Annotated[
+        Literal['comment', 'story_reply'],
+        Field(
+            description='story_reply is Instagram only; on a Facebook Page or TikTok it returns 400 unsupported.'
+        ),
+    ]
     platformPostId: Annotated[
         str | None,
         Field(
-            description='Instagram media or story id. Mutually exclusive with postId; omit both for account-wide matching.'
+            description='Instagram media or story id, or Facebook post id (`{pageId}_{postId}`; the bare post id matches too). Mutually exclusive with postId; omit both for account-wide matching.'
         ),
     ] = None
     postId: Annotated[
         str | None,
         Field(
-            description='Owned PostZen post with an Instagram target on this account. Resolves providerPostId at match time, including posts not yet published. Mutually exclusive with platformPostId.'
+            description="Owned PostZen post with a target on this account's platform. Resolves providerPostId at match time, including posts not yet published. Mutually exclusive with platformPostId."
         ),
     ] = None
     postTitle: Annotated[str | None, Field(max_length=200)] = None
@@ -4657,7 +5347,7 @@ class CommentAutomation(BaseModel):
     dmMessage: Annotated[
         str,
         Field(
-            description='Plain text: at most 1000 UTF-8 bytes. With buttons: at most 640 characters.',
+            description='Plain text: at most 1000 UTF-8 bytes. With buttons: at most 640 characters. Empty string on TikTok.',
             max_length=1000,
             min_length=1,
         ),
@@ -4665,29 +5355,41 @@ class CommentAutomation(BaseModel):
     dmMessageVariations: Annotated[
         list[DmMessageVariation],
         Field(
-            description='Same limits as dmMessage. Uniform random choice from the base message and variations.',
+            description='Same limits as dmMessage. Uniform random choice from the base message and variations. Not supported on TikTok (400 unsupported).',
             max_length=5,
         ),
     ]
-    buttons: Annotated[list[CommentAutomationButton], Field(max_length=3)]
-    template: CommentAutomationTemplate | None = None
+    buttons: Annotated[
+        list[CommentAutomationButton],
+        Field(description='Not supported on TikTok (400 unsupported).', max_length=3),
+    ]
+    template: Annotated[
+        CommentAutomationTemplate | None,
+        Field(description='Not supported on TikTok (400 unsupported).'),
+    ] = None
     commentReply: Annotated[
         str | None,
         Field(
-            description='Optional public reply, sent only after successful comment DM. Ignored for story_reply.',
+            description='Public reply under the comment. Supports {{first_name}}, {{name}} and {{username}}; an unknown value is left out. Instagram and Facebook: optional, sent only after a successful comment DM, ignored for story_reply. TikTok: required (cannot be cleared), and it is the only thing the automation sends.',
             max_length=1000,
             min_length=1,
         ),
     ] = None
     commentReplyVariations: Annotated[
         list[CommentReplyVariation],
-        Field(description='Uniform random choice independent of the DM.', max_length=5),
+        Field(
+            description='Uniform random choice independent of the DM. Placeholders work as in commentReply.',
+            max_length=5,
+        ),
     ]
-    dmDelaySeconds: Annotated[int, Field(ge=0, le=86400)]
+    dmDelaySeconds: Annotated[
+        int,
+        Field(description='Not supported on TikTok (400 unsupported).', ge=0, le=86400),
+    ]
     commentReplyDelaySeconds: Annotated[
         int,
         Field(
-            description='Effective delay is max(dmDelaySeconds, commentReplyDelaySeconds).',
+            description='Effective delay is max(dmDelaySeconds, commentReplyDelaySeconds). On TikTok the reply waits this long plus a few seconds of jitter.',
             ge=0,
             le=86400,
         ),
@@ -4695,19 +5397,28 @@ class CommentAutomation(BaseModel):
     isActive: bool
     linkTracking: Literal[False]
     id: str
-    platform: Literal['instagram']
+    platform: Annotated[
+        Literal['instagram', 'facebook', 'tiktok'],
+        Field(description='tiktok automations only post a public reply.'),
+    ]
     alsoMatchInDms: Literal[False]
     stats: Stats
     createdAt: datetime
     updatedAt: datetime
-    audience: CommentAutomationAudience
+    audience: Annotated[
+        CommentAutomationAudience,
+        Field(description='Not supported on TikTok (400 unsupported).'),
+    ]
     openingDm: Annotated[
         CommentAutomationOpeningDm | None,
         Field(
-            description='The Opening DM that actually goes out: the stored one, the defaults when `audience` filters by followers, or null when off.'
+            description='The Opening DM that actually goes out: the stored one, the defaults when `audience` filters by followers, or null when off. Not supported on TikTok (400 unsupported).'
         ),
     ]
-    followGate: CommentAutomationFollowGate | None = None
+    followGate: Annotated[
+        CommentAutomationFollowGate | None,
+        Field(description='Not supported on TikTok (400 unsupported).'),
+    ] = None
     emailCapture: Annotated[
         CommentAutomationEmailCapture | None,
         Field(
@@ -4720,6 +5431,20 @@ class CommentAutomation(BaseModel):
             description='The follow-up DM with defaults filled in, or null when off.'
         ),
     ]
+    actions: Annotated[
+        CommentAutomationActions,
+        Field(description='Both flags are always present; false when off.'),
+    ]
+    repeatPolicy: Annotated[
+        CommentAutomationRepeatPolicy,
+        Field(description='Always present; {mode: once} when not set.'),
+    ]
+    activatedAt: Annotated[
+        datetime,
+        Field(
+            description='When the automation was last switched on. Comments posted before it are never answered.'
+        ),
+    ]
 
 
 class CommentAutomationCreateRequest(BaseModel):
@@ -4729,7 +5454,9 @@ class CommentAutomationCreateRequest(BaseModel):
     )
     accountId: Annotated[
         str,
-        Field(description='Connected Instagram account id. Immutable after creation.'),
+        Field(
+            description='Connected Instagram account, Facebook Page or TikTok business account id. Immutable after creation.'
+        ),
     ]
     profileId: Annotated[
         str | None, Field(description='If supplied, must equal the account profile.')
@@ -4737,17 +5464,22 @@ class CommentAutomationCreateRequest(BaseModel):
     name: Annotated[
         str, Field(description='Trimmed name.', max_length=120, min_length=1)
     ]
-    trigger: Literal['comment', 'story_reply'] | None = 'comment'
+    trigger: Annotated[
+        Literal['comment', 'story_reply'] | None,
+        Field(
+            description='story_reply is Instagram only; on a Facebook Page or TikTok it returns 400 unsupported.'
+        ),
+    ] = 'comment'
     platformPostId: Annotated[
         str | None,
         Field(
-            description='Instagram media or story id. Mutually exclusive with postId; omit both for account-wide matching.'
+            description='Instagram media or story id, or Facebook post id (`{pageId}_{postId}`; the bare post id matches too). Mutually exclusive with postId; omit both for account-wide matching.'
         ),
     ] = None
     postId: Annotated[
         str | None,
         Field(
-            description='Owned PostZen post with an Instagram target on this account. Resolves providerPostId at match time, including posts not yet published. Mutually exclusive with platformPostId.'
+            description="Owned PostZen post with a target on this account's platform. Resolves providerPostId at match time, including posts not yet published. Mutually exclusive with platformPostId."
         ),
     ] = None
     postTitle: Annotated[str | None, Field(max_length=200)] = None
@@ -4777,7 +5509,7 @@ class CommentAutomationCreateRequest(BaseModel):
     dmMessage: Annotated[
         str | None,
         Field(
-            description='Required unless template is set. Plain text: at most 1000 UTF-8 bytes. With buttons: at most 640 characters. Ignored when a template is sent.',
+            description='Instagram and Facebook: required unless template is set. Plain text: at most 1000 UTF-8 bytes. With buttons: at most 640 characters. Ignored when a template is sent. Not supported on TikTok (400 unsupported).',
             max_length=1000,
             min_length=1,
         ),
@@ -4785,7 +5517,7 @@ class CommentAutomationCreateRequest(BaseModel):
     dmMessageVariations: Annotated[
         list[DmMessageVariation] | None,
         Field(
-            description='Same limits as dmMessage. Uniform random choice from the base message and variations.',
+            description='Same limits as dmMessage. Uniform random choice from the base message and variations. Not supported on TikTok (400 unsupported).',
             max_length=5,
             validate_default=True,
         ),
@@ -4793,16 +5525,19 @@ class CommentAutomationCreateRequest(BaseModel):
     buttons: Annotated[
         list[CommentAutomationButton] | None,
         Field(
-            description='Mutually exclusive with template.',
+            description='Mutually exclusive with template. Not supported on TikTok (400 unsupported).',
             max_length=3,
             validate_default=True,
         ),
     ] = []
-    template: CommentAutomationTemplate | None = None
+    template: Annotated[
+        CommentAutomationTemplate | None,
+        Field(description='Not supported on TikTok (400 unsupported).'),
+    ] = None
     commentReply: Annotated[
         str | None,
         Field(
-            description='Optional public reply, sent only after successful comment DM. Ignored for story_reply.',
+            description='Public reply under the comment. Supports {{first_name}}, {{name}} and {{username}}; an unknown value is left out. Instagram and Facebook: optional, sent only after a successful comment DM, ignored for story_reply. TikTok: required (cannot be cleared), and it is the only thing the automation sends.',
             max_length=1000,
             min_length=1,
         ),
@@ -4810,42 +5545,57 @@ class CommentAutomationCreateRequest(BaseModel):
     commentReplyVariations: Annotated[
         list[CommentReplyVariation] | None,
         Field(
-            description='Uniform random choice independent of the DM.',
+            description='Uniform random choice independent of the DM. Placeholders work as in commentReply.',
             max_length=5,
             validate_default=True,
         ),
     ] = []
-    dmDelaySeconds: Annotated[int | None, Field(ge=0, le=86400)] = 0
+    dmDelaySeconds: Annotated[
+        int | None,
+        Field(description='Not supported on TikTok (400 unsupported).', ge=0, le=86400),
+    ] = 0
     commentReplyDelaySeconds: Annotated[
         int | None,
         Field(
-            description='Effective delay is max(dmDelaySeconds, commentReplyDelaySeconds).',
+            description='Effective delay is max(dmDelaySeconds, commentReplyDelaySeconds). On TikTok the reply waits this long plus a few seconds of jitter.',
             ge=0,
             le=86400,
         ),
     ] = 0
     isActive: bool | None = True
     linkTracking: Literal[False] | None = False
-    audience: CommentAutomationAudience | None = None
+    audience: Annotated[
+        CommentAutomationAudience | None,
+        Field(
+            description='Instagram only: a Facebook automation returns 400 unsupported. Not supported on TikTok (400 unsupported).'
+        ),
+    ] = None
     openingDm: Annotated[
         CommentAutomationOpeningDm | None,
         Field(
-            description='Send an object (even `{}` for the defaults) to turn the Opening DM on. Omit to leave it off, unless `audience` filters by followers.'
+            description='Send an object (even `{}` for the defaults) to turn the Opening DM on. Omit to leave it off, unless `audience` filters by followers. Not supported on TikTok (400 unsupported).'
         ),
     ] = None
-    followGate: CommentAutomationFollowGate | None = None
+    followGate: Annotated[
+        CommentAutomationFollowGate | None,
+        Field(
+            description='Instagram only: a Facebook automation returns 400 unsupported. Not supported on TikTok (400 unsupported).'
+        ),
+    ] = None
     emailCapture: Annotated[
         CommentAutomationEmailCapture | None,
         Field(
-            description="Send an object (even `{}` for the defaults) to ask for the person's email before the link. Omit to leave it off. Turns the Opening DM on for comments when it is absent. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`."
+            description="Send an object (even `{}` for the defaults) to ask for the person's email before the link. Omit to leave it off. Turns the Opening DM on for comments when it is absent. Instagram only: a Facebook automation returns 400 unsupported. Not supported on TikTok (400 unsupported)."
         ),
     ] = None
     followUp: Annotated[
         CommentAutomationFollowUp | None,
         Field(
-            description='Send an object (even `{}` for the defaults) to send a follow-up DM to people who have not replied after the link. Omit to leave it off. Turns the Opening DM on for comments when it is absent. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`.'
+            description='Send an object (even `{}` for the defaults) to send a follow-up DM to people who have not replied after the link. Omit to leave it off. Turns the Opening DM on for comments when it is absent. Instagram only: a Facebook automation returns 400 unsupported. Not supported on TikTok (400 unsupported).'
         ),
     ] = None
+    actions: CommentAutomationActions | None = None
+    repeatPolicy: CommentAutomationRepeatPolicy | None = None
 
 
 class CommentAutomationUpdateRequest(BaseModel):
@@ -4859,17 +5609,22 @@ class CommentAutomationUpdateRequest(BaseModel):
     name: Annotated[
         str | None, Field(description='Trimmed name.', max_length=120, min_length=1)
     ] = None
-    trigger: Literal['comment', 'story_reply'] | None = 'comment'
+    trigger: Annotated[
+        Literal['comment', 'story_reply'] | None,
+        Field(
+            description='story_reply is Instagram only; on a Facebook Page or TikTok it returns 400 unsupported.'
+        ),
+    ] = 'comment'
     platformPostId: Annotated[
         str | None,
         Field(
-            description='Instagram media or story id. Mutually exclusive with postId; omit both for account-wide matching.'
+            description='Instagram media or story id, or Facebook post id (`{pageId}_{postId}`; the bare post id matches too). Mutually exclusive with postId; omit both for account-wide matching.'
         ),
     ] = None
     postId: Annotated[
         str | None,
         Field(
-            description='Owned PostZen post with an Instagram target on this account. Resolves providerPostId at match time, including posts not yet published. Mutually exclusive with platformPostId.'
+            description="Owned PostZen post with a target on this account's platform. Resolves providerPostId at match time, including posts not yet published. Mutually exclusive with platformPostId."
         ),
     ] = None
     postTitle: Annotated[str | None, Field(max_length=200)] = None
@@ -4899,7 +5654,7 @@ class CommentAutomationUpdateRequest(BaseModel):
     dmMessage: Annotated[
         str | None,
         Field(
-            description='Plain text: at most 1000 UTF-8 bytes. With buttons: at most 640 characters.',
+            description='Plain text: at most 1000 UTF-8 bytes. With buttons: at most 640 characters. Not supported on TikTok (400 unsupported).',
             max_length=1000,
             min_length=1,
         ),
@@ -4907,7 +5662,7 @@ class CommentAutomationUpdateRequest(BaseModel):
     dmMessageVariations: Annotated[
         list[DmMessageVariation] | None,
         Field(
-            description='Same limits as dmMessage. Uniform random choice from the base message and variations.',
+            description='Same limits as dmMessage. Uniform random choice from the base message and variations. Not supported on TikTok (400 unsupported).',
             max_length=5,
             validate_default=True,
         ),
@@ -4915,19 +5670,21 @@ class CommentAutomationUpdateRequest(BaseModel):
     buttons: Annotated[
         list[CommentAutomationButton] | None,
         Field(
-            description='Mutually exclusive with template. Pass [] to clear.',
+            description='Mutually exclusive with template. Pass [] to clear. Not supported on TikTok (400 unsupported).',
             max_length=3,
             validate_default=True,
         ),
     ] = []
     template: Annotated[
         CommentAutomationTemplate | None,
-        Field(description='Send null to remove the card and go back to dmMessage.'),
+        Field(
+            description='Send null to remove the card and go back to dmMessage. Not supported on TikTok (400 unsupported).'
+        ),
     ] = None
     commentReply: Annotated[
         str | None,
         Field(
-            description='Optional public reply, sent only after successful comment DM. Ignored for story_reply.',
+            description='Public reply under the comment. Supports {{first_name}}, {{name}} and {{username}}; an unknown value is left out. Instagram and Facebook: optional, sent only after a successful comment DM, ignored for story_reply. TikTok: required (cannot be cleared), and it is the only thing the automation sends.',
             max_length=1000,
             min_length=1,
         ),
@@ -4935,41 +5692,62 @@ class CommentAutomationUpdateRequest(BaseModel):
     commentReplyVariations: Annotated[
         list[CommentReplyVariation] | None,
         Field(
-            description='Uniform random choice independent of the DM.',
+            description='Uniform random choice independent of the DM. Placeholders work as in commentReply.',
             max_length=5,
             validate_default=True,
         ),
     ] = []
-    dmDelaySeconds: Annotated[int | None, Field(ge=0, le=86400)] = 0
+    dmDelaySeconds: Annotated[
+        int | None,
+        Field(description='Not supported on TikTok (400 unsupported).', ge=0, le=86400),
+    ] = 0
     commentReplyDelaySeconds: Annotated[
         int | None,
         Field(
-            description='Effective delay is max(dmDelaySeconds, commentReplyDelaySeconds).',
+            description='Effective delay is max(dmDelaySeconds, commentReplyDelaySeconds). On TikTok the reply waits this long plus a few seconds of jitter.',
             ge=0,
             le=86400,
         ),
     ] = 0
     isActive: bool | None = True
     linkTracking: Literal[False] | None = False
-    audience: CommentAutomationAudience | None = None
+    audience: Annotated[
+        CommentAutomationAudience | None,
+        Field(
+            description='Instagram only: a Facebook automation returns 400 unsupported. On PATCH, null clears it. Not supported on TikTok (400 unsupported).'
+        ),
+    ] = None
     openingDm: Annotated[
         CommentAutomationOpeningDm | None,
         Field(
-            description='Send null to turn the Opening DM off. A follower-based `audience` still sends the defaults.'
+            description='Send null to turn the Opening DM off. A follower-based `audience` still sends the defaults. Not supported on TikTok (400 unsupported).'
         ),
     ] = None
-    followGate: CommentAutomationFollowGate | None = None
+    followGate: Annotated[
+        CommentAutomationFollowGate | None,
+        Field(
+            description='Instagram only: a Facebook automation returns 400 unsupported. On PATCH, null clears it. Not supported on TikTok (400 unsupported).'
+        ),
+    ] = None
     emailCapture: Annotated[
         CommentAutomationEmailCapture | None,
         Field(
-            description='Send an object (even `{}` for the defaults) to turn email capture on, or null to turn it off. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`.'
+            description='Send an object (even `{}` for the defaults) to turn email capture on, or null to turn it off. Instagram only: a Facebook automation returns 400 unsupported. Not supported on TikTok (400 unsupported).'
         ),
     ] = None
     followUp: Annotated[
         CommentAutomationFollowUp | None,
         Field(
-            description='Send an object (even `{}` for the defaults) to turn the follow-up DM on, or null to turn it off. Requires the `automation-email-follow-up` feature on your account; otherwise `400 unsupported`.'
+            description='Send an object (even `{}` for the defaults) to turn the follow-up DM on, or null to turn it off. Instagram only: a Facebook automation returns 400 unsupported. Not supported on TikTok (400 unsupported).'
         ),
+    ] = None
+    actions: Annotated[
+        CommentAutomationActions | None,
+        Field(description='Replaces the stored actions. Send null to turn both off.'),
+    ] = None
+    repeatPolicy: Annotated[
+        CommentAutomationRepeatPolicy | None,
+        Field(description='On PATCH, null resets it to once.'),
     ] = None
 
 
@@ -4979,6 +5757,7 @@ class CommentAutomationListResponse(BaseModel):
         populate_by_name=True,
     )
     automations: list[CommentAutomation]
+    pagination: Pagination
 
 
 class CommentAutomationResponse(BaseModel):
@@ -5044,6 +5823,117 @@ class AnalyticsErrorResponse(ErrorResponse):
     ] = None
 
 
+class AnalyticsMetrics(AnalyticsMetricTotals):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    engagementRate: Annotated[
+        float,
+        Field(
+            description='Interactions (likes + comments + shares + saves + clicks) divided by impressions, multiplied by 100 and rounded to two decimals. On platforms that report no impressions, such as Bluesky, the value is the interaction count multiplied by 100 and is not a rate.'
+        ),
+    ]
+    skipRate: Annotated[
+        float | None,
+        Field(
+            description='Instagram Reels only. The percentage (0 to 100) of initial views that skipped the Reel within its first 3 seconds, as estimated by Instagram. Omitted for every other post and until Instagram reports it. A later sync that cannot read it keeps the last reading, so it can be older than `lastUpdated`. On a post-level object, present only when the post has a single platform entry, because rates cannot be summed across accounts.'
+        ),
+    ] = None
+    avgWatchTimeMs: Annotated[
+        float | None,
+        Field(
+            description='Instagram Reels only. Average time spent playing the Reel, in milliseconds. Omitted and carried over under the same conditions as `skipRate`.'
+        ),
+    ] = None
+    totalWatchTimeMs: Annotated[
+        float | None,
+        Field(
+            description='Instagram Reels only. Total time spent playing the Reel across all plays, including replays, in milliseconds. Omitted and carried over under the same conditions as `skipRate`.'
+        ),
+    ] = None
+    completionRate: Annotated[
+        float | None,
+        Field(
+            description='Share of views that watched the video to the end, from 0 to 100. Reported for TikTok accounts on a TikTok for Business connection; absent otherwise.'
+        ),
+    ] = None
+    newFollowers: Annotated[
+        float | None,
+        Field(
+            description='Followers gained from this post. Reported for TikTok accounts on a TikTok for Business connection; absent otherwise.'
+        ),
+    ] = None
+    insights: Annotated[
+        VideoInsights | None,
+        Field(
+            description='Traffic sources, retention curve, and viewer gender and country for one TikTok post. Returned only when a single post is requested with `postId`, and only for a TikTok for Business connection.'
+        ),
+    ] = None
+    lastUpdated: datetime | None
+
+
+class PlatformAnalytics(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    platform: Literal[
+        'x',
+        'instagram',
+        'tiktok',
+        'linkedin',
+        'facebook',
+        'youtube',
+        'threads',
+        'pinterest',
+        'bluesky',
+        'telegram',
+    ]
+    status: str
+    platformPostId: str
+    accountId: str
+    accountUsername: str
+    analytics: AnalyticsMetrics
+    syncStatus: Literal['synced', 'pending', 'failed']
+    platformPostUrl: str | None
+    errorMessage: str | None
+
+
+class AnalyticsPost(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    postId: str
+    postzenPostId: str | None
+    status: str
+    content: str
+    scheduledFor: datetime
+    publishedAt: datetime
+    analytics: AnalyticsMetrics
+    platformAnalytics: list[PlatformAnalytics]
+    platform: Literal[
+        'x',
+        'instagram',
+        'tiktok',
+        'linkedin',
+        'facebook',
+        'youtube',
+        'threads',
+        'pinterest',
+        'bluesky',
+        'telegram',
+    ]
+    platformPostUrl: str | None
+    isExternal: bool
+    syncStatus: Literal['synced', 'pending', 'failed']
+    message: str | None
+    thumbnailUrl: str | None
+    mediaType: Literal['image', 'video', 'text', 'carousel'] | None
+    mediaItems: list[AnalyticsMediaItem]
+
+
 class AnalyticsListResponse(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -5063,6 +5953,150 @@ class AnalyticsListResponse(BaseModel):
             description='True when the requested window contained more posts than a single response can scan. `pagination.total` and `overview` then describe the most recent slice of the window rather than all of it; narrow `fromDate`/`toDate`, `accountId`, or `platform` to get exact totals.'
         ),
     ]
+
+
+class ExternalSyncedPost(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    platform: Literal[
+        'x',
+        'instagram',
+        'tiktok',
+        'linkedin',
+        'facebook',
+        'youtube',
+        'threads',
+        'pinterest',
+        'bluesky',
+        'telegram',
+    ]
+    platformPostId: str
+    platformPostUrl: str
+    content: str
+    publishedAt: datetime
+    mediaType: str
+    mediaUrl: str
+    thumbnailUrl: str
+    mediaItems: list[AnalyticsMediaItem]
+    analytics: AnalyticsMetrics
+
+
+class SyncExternalPostsResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    synced: Synced
+    found: bool
+    post: ExternalSyncedPost | None
+    posts: list[ExternalSyncedPost]
+
+
+class InboxComment(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    id: Annotated[
+        str,
+        Field(
+            description='Platform comment id. Pass it as `commentId` to the reply, delete, hide, like, and private-reply endpoints.'
+        ),
+    ]
+    message: Annotated[str, Field(description='Comment body as plain text.')]
+    createdTime: Annotated[
+        datetime, Field(description='When the platform recorded the comment.')
+    ]
+    from_: Annotated[From, Field(alias='from', description='Author of the comment.')]
+    likeCount: Annotated[
+        int | None,
+        Field(
+            description='Likes on the comment, when the platform reports a count. Threads never does.'
+        ),
+    ] = None
+    replyCount: Annotated[
+        int | None,
+        Field(description='Replies to the comment, when the platform reports a count.'),
+    ] = None
+    platform: Annotated[
+        Literal['instagram', 'facebook', 'threads', 'tiktok'],
+        Field(description='Platform the comment lives on.'),
+    ]
+    url: Annotated[
+        str | None,
+        Field(description='Permalink to the comment, when the platform returns one.'),
+    ] = None
+    replies: Annotated[
+        list[InboxComment],
+        Field(
+            description="First page of nested replies, when the listing returned them cheaply. Instagram and TikTok threads are two levels deep, so a reply's own `replies` is always empty. TikTok comments arrive without inline replies; list them with `commentId`."
+        ),
+    ]
+    repliesHasMore: Annotated[
+        bool,
+        Field(
+            description="True when the comment has replies beyond the ones in `replies`. Fetch them by passing this comment's id as `commentId`."
+        ),
+    ]
+    canReply: Annotated[
+        bool,
+        Field(
+            description="True when the connected account's granted scopes and the platform's own rules allow replying to this comment."
+        ),
+    ]
+    canDelete: Annotated[
+        bool,
+        Field(
+            description="True when this comment can be deleted. Facebook reports it per comment; Threads reports it only for replies the connected account wrote; TikTok only for the connected account's own comments."
+        ),
+    ]
+    canHide: Annotated[
+        bool,
+        Field(
+            description="True when this comment can be hidden. Facebook reports it per comment; on Threads only top-level replies on the account's own posts qualify; on TikTok only other people's comments."
+        ),
+    ]
+    isHidden: Annotated[
+        bool,
+        Field(
+            description="True when the comment is currently hidden. Threads' `HIDDEN` and `COVERED` states both map to true, and TikTok's `HIDDEN` includes comments TikTok hid for moderation or privacy."
+        ),
+    ]
+    canLike: Annotated[
+        bool,
+        Field(
+            description='True when the connected account can like this comment. Only Facebook Pages and TikTok accounts can, so it is always false on Instagram and Threads.'
+        ),
+    ]
+    isLiked: Annotated[
+        bool | None,
+        Field(
+            description='Facebook and TikTok only: true when the connected Page or TikTok account itself likes the comment. Absent when the platform did not say.'
+        ),
+    ] = None
+    attachment: Annotated[
+        InboxCommentAttachment | None,
+        Field(description='Present when the comment carries media or a shared link.'),
+    ] = None
+    parentId: Annotated[
+        str | None,
+        Field(
+            description='Comment this one replies to, or `null` when it is a top-level comment on the post.'
+        ),
+    ]
+
+
+class InboxCommentsResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    status: Literal['success']
+    comments: list[InboxComment]
+    pagination: Pagination2
+    meta: Meta
 
 
 class ThreadsSettings(BaseModel):

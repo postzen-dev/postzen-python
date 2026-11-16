@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...models import (
     InboxActionResponse,
+    InboxCommentedPostsResponse,
     InboxCommentsResponse,
     InboxConversationReadResponse,
     InboxConversationResponse,
@@ -18,22 +19,61 @@ from ...models import (
     InboxConversationUpdateResponse,
     InboxConversationsResponse,
     InboxHideResponse,
+    InboxLikeResponse,
+    InboxMessageReactionResponse,
     InboxMessageSendResponse,
     InboxMessagesResponse,
+    InboxPrivateReplyResponse,
     InboxReplyResponse,
+    InboxTypingResponse,
 )
 
 from ..base import BaseResource
 
 if TYPE_CHECKING:
+    from datetime import datetime
     from ...client.base import BaseClient
 
 
 class InboxResource(BaseResource[Any]):
-    """Read and moderate comments on Instagram, Facebook, and Threads posts."""
+    """Read and moderate comments on Instagram, Facebook, Threads, and TikTok posts, like Facebook and TikTok comments, and answer an Instagram or Facebook comment with a private reply."""
 
     def __init__(self, client: BaseClient) -> None:
         super().__init__(client)
+
+    def list_inbox_comments(self, *, profile_id: str | None = None, platform: str | None = None, account_id: str | None = None, min_comments: int | None = None, since: datetime | str | None = None, sort_by: str | None = 'date', sort_order: str | None = 'desc', limit: int | None = 50, cursor: str | None = None, view: str | None = 'full') -> InboxCommentedPostsResponse:
+        """List commented posts."""
+        params = self._build_params(
+            profile_id=profile_id,
+            platform=platform,
+            account_id=account_id,
+            min_comments=min_comments,
+            since=since,
+            sort_by=sort_by,
+            sort_order=sort_order,
+            limit=limit,
+            cursor=cursor,
+            view=view,
+        )
+        data = self._client._get('/v1/inbox/comments', params=params)
+        return InboxCommentedPostsResponse.model_validate(data)
+
+    async def alist_inbox_comments(self, *, profile_id: str | None = None, platform: str | None = None, account_id: str | None = None, min_comments: int | None = None, since: datetime | str | None = None, sort_by: str | None = 'date', sort_order: str | None = 'desc', limit: int | None = 50, cursor: str | None = None, view: str | None = 'full') -> InboxCommentedPostsResponse:
+        """List commented posts (async)."""
+        params = self._build_params(
+            profile_id=profile_id,
+            platform=platform,
+            account_id=account_id,
+            min_comments=min_comments,
+            since=since,
+            sort_by=sort_by,
+            sort_order=sort_order,
+            limit=limit,
+            cursor=cursor,
+            view=view,
+        )
+        data = await self._client._aget('/v1/inbox/comments', params=params)
+        return InboxCommentedPostsResponse.model_validate(data)
 
     def list_inbox_post_comments(self, post_id: str, *, account_id: str, limit: int | None = 25, cursor: str | None = None, comment_id: str | None = None) -> InboxCommentsResponse:
         """List comments on a post."""
@@ -128,6 +168,66 @@ class InboxResource(BaseResource[Any]):
         )
         data = await self._client._adelete(f"/v1/inbox/comments/{post_id}/{comment_id}/hide", params=params)
         return InboxHideResponse.model_validate(data)
+
+    def like_inbox_comment(self, post_id: str, comment_id: str, *, account_id: str) -> InboxLikeResponse:
+        """Like a comment."""
+        payload = self._build_payload(
+            account_id=account_id,
+        )
+        data = self._client._post(f"/v1/inbox/comments/{post_id}/{comment_id}/like", data=payload)
+        return InboxLikeResponse.model_validate(data)
+
+    async def alike_inbox_comment(self, post_id: str, comment_id: str, *, account_id: str) -> InboxLikeResponse:
+        """Like a comment (async)."""
+        payload = self._build_payload(
+            account_id=account_id,
+        )
+        data = await self._client._apost(f"/v1/inbox/comments/{post_id}/{comment_id}/like", data=payload)
+        return InboxLikeResponse.model_validate(data)
+
+    def unlike_inbox_comment(self, post_id: str, comment_id: str, *, account_id: str) -> InboxLikeResponse:
+        """Unlike a comment."""
+        params = self._build_params(
+            account_id=account_id,
+        )
+        data = self._client._delete(f"/v1/inbox/comments/{post_id}/{comment_id}/like", params=params)
+        return InboxLikeResponse.model_validate(data)
+
+    async def aunlike_inbox_comment(self, post_id: str, comment_id: str, *, account_id: str) -> InboxLikeResponse:
+        """Unlike a comment (async)."""
+        params = self._build_params(
+            account_id=account_id,
+        )
+        data = await self._client._adelete(f"/v1/inbox/comments/{post_id}/{comment_id}/like", params=params)
+        return InboxLikeResponse.model_validate(data)
+
+    def send_inbox_comment_private_reply(self, post_id: str, comment_id: str, *, account_id: str, message: str, idempotency_key: str | None = None, quick_replies: list[dict[str, Any]] | None = None, buttons: list[dict[str, Any]] | None = None) -> InboxPrivateReplyResponse:
+        """Send a private reply to a comment."""
+        headers = self._build_headers(
+            idempotency_key=idempotency_key,
+        )
+        payload = self._build_payload(
+            account_id=account_id,
+            message=message,
+            quick_replies=quick_replies,
+            buttons=buttons,
+        )
+        data = self._client._post(f"/v1/inbox/comments/{post_id}/{comment_id}/private-reply", data=payload, headers=headers)
+        return InboxPrivateReplyResponse.model_validate(data)
+
+    async def asend_inbox_comment_private_reply(self, post_id: str, comment_id: str, *, account_id: str, message: str, idempotency_key: str | None = None, quick_replies: list[dict[str, Any]] | None = None, buttons: list[dict[str, Any]] | None = None) -> InboxPrivateReplyResponse:
+        """Send a private reply to a comment (async)."""
+        headers = self._build_headers(
+            idempotency_key=idempotency_key,
+        )
+        payload = self._build_payload(
+            account_id=account_id,
+            message=message,
+            quick_replies=quick_replies,
+            buttons=buttons,
+        )
+        data = await self._client._apost(f"/v1/inbox/comments/{post_id}/{comment_id}/private-reply", data=payload, headers=headers)
+        return InboxPrivateReplyResponse.model_validate(data)
 
     def list_inbox_conversations(self, *, account_id: str | None = None, profile_id: str | None = None, platform: str | None = None, status: str | None = None, sort_order: str | None = 'desc', limit: int | None = 50, cursor: str | None = None) -> InboxConversationsResponse:
         """List direct message conversations."""
@@ -235,6 +335,22 @@ class InboxResource(BaseResource[Any]):
         data = await self._client._apost(f"/v1/inbox/conversations/{conversation_id}/read", data=payload)
         return InboxConversationReadResponse.model_validate(data)
 
+    def send_inbox_typing_indicator(self, conversation_id: str, *, account_id: str) -> InboxTypingResponse:
+        """Show a typing indicator."""
+        payload = self._build_payload(
+            account_id=account_id,
+        )
+        data = self._client._post(f"/v1/inbox/conversations/{conversation_id}/typing", data=payload)
+        return InboxTypingResponse.model_validate(data)
+
+    async def asend_inbox_typing_indicator(self, conversation_id: str, *, account_id: str) -> InboxTypingResponse:
+        """Show a typing indicator (async)."""
+        payload = self._build_payload(
+            account_id=account_id,
+        )
+        data = await self._client._apost(f"/v1/inbox/conversations/{conversation_id}/typing", data=payload)
+        return InboxTypingResponse.model_validate(data)
+
     def list_inbox_conversation_messages(self, conversation_id: str, *, account_id: str, limit: int | None = 100, cursor: str | None = None, sort_order: str | None = 'asc') -> InboxMessagesResponse:
         """List messages in a conversation."""
         params = self._build_params(
@@ -257,7 +373,7 @@ class InboxResource(BaseResource[Any]):
         data = await self._client._aget(f"/v1/inbox/conversations/{conversation_id}/messages", params=params)
         return InboxMessagesResponse.model_validate(data)
 
-    def send_inbox_message(self, conversation_id: str, *, account_id: str, idempotency_key: str | None = None, message: str | None = None, attachment_url: str | None = None, attachment_type: str | None = None) -> InboxMessageSendResponse:
+    def send_inbox_message(self, conversation_id: str, *, account_id: str, idempotency_key: str | None = None, message: str | None = None, attachment_url: str | None = None, attachment_type: str | None = None, quick_replies: list[dict[str, Any]] | None = None, buttons: list[dict[str, Any]] | None = None, template: dict[str, Any] | None = None, messaging_type: str | None = None, message_tag: str | None = None) -> InboxMessageSendResponse:
         """Send a direct message."""
         headers = self._build_headers(
             idempotency_key=idempotency_key,
@@ -267,11 +383,16 @@ class InboxResource(BaseResource[Any]):
             message=message,
             attachment_url=attachment_url,
             attachment_type=attachment_type,
+            quick_replies=quick_replies,
+            buttons=buttons,
+            template=template,
+            messaging_type=messaging_type,
+            message_tag=message_tag,
         )
         data = self._client._post(f"/v1/inbox/conversations/{conversation_id}/messages", data=payload, headers=headers)
         return InboxMessageSendResponse.model_validate(data)
 
-    async def asend_inbox_message(self, conversation_id: str, *, account_id: str, idempotency_key: str | None = None, message: str | None = None, attachment_url: str | None = None, attachment_type: str | None = None) -> InboxMessageSendResponse:
+    async def asend_inbox_message(self, conversation_id: str, *, account_id: str, idempotency_key: str | None = None, message: str | None = None, attachment_url: str | None = None, attachment_type: str | None = None, quick_replies: list[dict[str, Any]] | None = None, buttons: list[dict[str, Any]] | None = None, template: dict[str, Any] | None = None, messaging_type: str | None = None, message_tag: str | None = None) -> InboxMessageSendResponse:
         """Send a direct message (async)."""
         headers = self._build_headers(
             idempotency_key=idempotency_key,
@@ -281,6 +402,45 @@ class InboxResource(BaseResource[Any]):
             message=message,
             attachment_url=attachment_url,
             attachment_type=attachment_type,
+            quick_replies=quick_replies,
+            buttons=buttons,
+            template=template,
+            messaging_type=messaging_type,
+            message_tag=message_tag,
         )
         data = await self._client._apost(f"/v1/inbox/conversations/{conversation_id}/messages", data=payload, headers=headers)
         return InboxMessageSendResponse.model_validate(data)
+
+    def add_inbox_message_reaction(self, conversation_id: str, message_id: str, *, account_id: str, emoji: str) -> InboxMessageReactionResponse:
+        """React to a message."""
+        payload = self._build_payload(
+            account_id=account_id,
+            emoji=emoji,
+        )
+        data = self._client._post(f"/v1/inbox/conversations/{conversation_id}/messages/{message_id}/reactions", data=payload)
+        return InboxMessageReactionResponse.model_validate(data)
+
+    async def aadd_inbox_message_reaction(self, conversation_id: str, message_id: str, *, account_id: str, emoji: str) -> InboxMessageReactionResponse:
+        """React to a message (async)."""
+        payload = self._build_payload(
+            account_id=account_id,
+            emoji=emoji,
+        )
+        data = await self._client._apost(f"/v1/inbox/conversations/{conversation_id}/messages/{message_id}/reactions", data=payload)
+        return InboxMessageReactionResponse.model_validate(data)
+
+    def remove_inbox_message_reaction(self, conversation_id: str, message_id: str, *, account_id: str) -> InboxMessageReactionResponse:
+        """Remove a reaction from a message."""
+        params = self._build_params(
+            account_id=account_id,
+        )
+        data = self._client._delete(f"/v1/inbox/conversations/{conversation_id}/messages/{message_id}/reactions", params=params)
+        return InboxMessageReactionResponse.model_validate(data)
+
+    async def aremove_inbox_message_reaction(self, conversation_id: str, message_id: str, *, account_id: str) -> InboxMessageReactionResponse:
+        """Remove a reaction from a message (async)."""
+        params = self._build_params(
+            account_id=account_id,
+        )
+        data = await self._client._adelete(f"/v1/inbox/conversations/{conversation_id}/messages/{message_id}/reactions", params=params)
+        return InboxMessageReactionResponse.model_validate(data)
