@@ -297,18 +297,25 @@ client.posts.create_post(
 ### Inbox
 | Method | Description |
 |--------|-------------|
+| `inbox.list_inbox_comments()` | List commented posts |
 | `inbox.list_inbox_conversation_messages()` | List messages in a conversation |
 | `inbox.list_inbox_conversations()` | List direct message conversations |
 | `inbox.list_inbox_post_comments()` | List comments on a post |
 | `inbox.get_inbox_conversation()` | Get a direct message conversation |
 | `inbox.update_inbox_conversation()` | Archive or unarchive a conversation |
 | `inbox.delete_inbox_comment()` | Delete a comment |
+| `inbox.add_inbox_message_reaction()` | React to a message |
 | `inbox.hide_inbox_comment()` | Hide a comment |
+| `inbox.like_inbox_comment()` | Like a comment |
 | `inbox.mark_inbox_conversation_read()` | Mark a conversation read |
+| `inbox.remove_inbox_message_reaction()` | Remove a reaction from a message |
 | `inbox.reply_to_inbox_post()` | Comment on a post or reply to a comment |
 | `inbox.search_inbox_conversations()` | Search direct message conversations |
+| `inbox.send_inbox_comment_private_reply()` | Send a private reply to a comment |
 | `inbox.send_inbox_message()` | Send a direct message |
+| `inbox.send_inbox_typing_indicator()` | Show a typing indicator |
 | `inbox.unhide_inbox_comment()` | Unhide a comment |
+| `inbox.unlike_inbox_comment()` | Unlike a comment |
 
 ### Comment Automations
 | Method | Description |
@@ -344,6 +351,7 @@ client.posts.create_post(
 ### Analytics
 | Method | Description |
 |--------|-------------|
+| `analytics.get_account_insights()` | Get account insights |
 | `analytics.get_analytics()` | Get post analytics |
 | `analytics.get_best_time_to_post()` | Get the best times to post |
 | `analytics.get_daily_metrics()` | Get daily analytics metrics |
