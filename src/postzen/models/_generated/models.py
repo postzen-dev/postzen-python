@@ -1239,7 +1239,7 @@ class InboxCommentedPost(BaseModel):
     commentCount: Annotated[
         int | None,
         Field(
-            description='Comment count the platform reported at the last refresh. Absent when the platform reports none (Threads).'
+            description='Comment count the platform reported at the last refresh. Absent when no count has been read, which happens only on some Threads posts (see the operation description).'
         ),
     ] = None
     likeCount: Annotated[
