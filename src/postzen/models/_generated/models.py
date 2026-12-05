@@ -654,65 +654,6 @@ class ConnectCompleteErrorResponse(BaseModel):
     ] = None
 
 
-class Details(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    planId: Literal['free', 'starter', 'pro', 'scale'] | None = None
-    includedAccounts: float | None = None
-    freeTierAccountLimit: Annotated[
-        float | None,
-        Field(
-            description='Same value as `includedAccounts`; retained for compatibility.'
-        ),
-    ] = None
-    currentAccountCount: float | None = None
-    hasPaymentMethod: bool | None = None
-    postsUsed: Annotated[
-        float | None,
-        Field(description='Platform-posts already counted in the current UTC month.'),
-    ] = None
-    postLimit: Annotated[
-        float | None, Field(description="The plan's monthly platform-post allowance.")
-    ] = None
-    periodEndsAt: Annotated[
-        datetime | None,
-        Field(
-            description='When the monthly post allowance resets: the start of the next UTC month.'
-        ),
-    ] = None
-
-
-class PaymentRequiredError(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    error: Annotated[
-        str,
-        Field(
-            description='Human-readable reason. Plan-limit messages end with `Upgrade at <billing URL>.`'
-        ),
-    ]
-    code: Literal['paymentRequired']
-    reason: Literal[
-        'freeTierExceeded',
-        'xRequiresPaymentMethod',
-        'accountPaused',
-        'freePostLimitExceeded',
-        'freeInboxSendLimitExceeded',
-    ]
-    documentationUrl: str
-    dashboardUrl: str
-    details: Annotated[
-        Details | None,
-        Field(
-            description='Reason-specific context. Account-connection limits use the plan and account fields; `freePostLimitExceeded` uses `postsUsed`, `postLimit` and `periodEndsAt`.'
-        ),
-    ] = None
-
-
 class MessageResponse(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -2655,34 +2596,6 @@ class ApiPostAccount(BaseModel):
     username: str
     displayName: str
     isActive: bool
-
-
-class Usage1(BaseModel):
-    model_config = ConfigDict(
-        extra='ignore',
-        populate_by_name=True,
-    )
-    postsUsed: Annotated[
-        float,
-        Field(
-            description='Platform-posts counted in the current UTC month, including this one.'
-        ),
-    ]
-    postLimit: Annotated[
-        float, Field(description="The plan's monthly platform-post allowance.")
-    ]
-    periodEndsAt: Annotated[
-        datetime,
-        Field(
-            description='When the allowance resets: the start of the next UTC month.'
-        ),
-    ]
-    upgradeUrl: Annotated[
-        str,
-        Field(
-            description='Dashboard billing page, where the user can move to a plan with unlimited posts.'
-        ),
-    ]
 
 
 class ApiKeyProfileRef(BaseModel):
@@ -5373,6 +5286,100 @@ class CommentAutomationRepeatPolicy(BaseModel):
     ] = None
 
 
+class FirstMonthOffer(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    percentOff: Annotated[
+        int,
+        Field(
+            description='Discount on the first month of a monthly paid plan, in percent.',
+            ge=1,
+            le=99,
+        ),
+    ]
+    endsAt: Annotated[datetime, Field(description='When the offer expires.')]
+
+
+class Posts(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    used: Annotated[
+        float | None,
+        Field(
+            description='Platform-posts counted this month. `null` on plans without a monthly limit, which are not counted.'
+        ),
+    ]
+    limit: Annotated[
+        float | None,
+        Field(
+            description="The plan's monthly platform-post allowance, or `null` when posts are unlimited."
+        ),
+    ]
+    remaining: Annotated[
+        float | None,
+        Field(
+            description='Platform-posts left this month, or `null` when posts are unlimited.'
+        ),
+    ]
+    periodEndsAt: Annotated[
+        datetime,
+        Field(
+            description='When the monthly allowance resets: the start of the next UTC month.'
+        ),
+    ]
+
+
+class Accounts(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    connected: Annotated[
+        float,
+        Field(
+            description='Connected accounts across all profiles, including accounts that need reauthorization.'
+        ),
+    ]
+    included: Annotated[
+        float | None,
+        Field(
+            description='Accounts the plan includes, or `null` when unlimited. The Free plan cannot go past it; paid plans bill each extra account.'
+        ),
+    ]
+
+
+class UsageResponse(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    planId: Annotated[
+        Literal['free', 'starter', 'pro', 'scale', 'starter_comp', 'admin'],
+        Field(description="The user's current plan."),
+    ]
+    planName: Annotated[
+        str, Field(description='Display name of the plan, for example `Free`.')
+    ]
+    posts: Annotated[
+        Posts,
+        Field(
+            description='Platform-posts this UTC month. Each target account of a post counts as one; drafts, failures and cancellations do not count.'
+        ),
+    ]
+    accounts: Accounts
+    upgradeUrl: Annotated[
+        str,
+        Field(
+            description='Dashboard billing page, where the user can change plans. Share it with the user; upgrading happens in their browser.'
+        ),
+    ]
+    firstMonthOffer: FirstMonthOffer | None = None
+
+
 class CommentAutomation(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -6095,6 +6102,77 @@ class SyncExternalPostsResponse(BaseModel):
     posts: list[ExternalSyncedPost]
 
 
+class Details(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    planId: Literal['free', 'starter', 'pro', 'scale'] | None = None
+    includedAccounts: float | None = None
+    freeTierAccountLimit: Annotated[
+        float | None,
+        Field(
+            description='Same value as `includedAccounts`; retained for compatibility.'
+        ),
+    ] = None
+    currentAccountCount: float | None = None
+    hasPaymentMethod: bool | None = None
+    postsUsed: Annotated[
+        float | None,
+        Field(description='Platform-posts already counted in the current UTC month.'),
+    ] = None
+    postLimit: Annotated[
+        float | None, Field(description="The plan's monthly platform-post allowance.")
+    ] = None
+    periodEndsAt: Annotated[
+        datetime | None,
+        Field(
+            description='When the monthly post allowance resets: the start of the next UTC month.'
+        ),
+    ] = None
+    firstMonthOffer: FirstMonthOffer | None = None
+
+
+class PaymentRequiredError(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    error: Annotated[
+        str,
+        Field(
+            description='Human-readable reason. Plan-limit messages end with `Upgrade at <billing URL>.`'
+        ),
+    ]
+    code: Literal['paymentRequired']
+    reason: Literal[
+        'freeTierExceeded',
+        'xRequiresPaymentMethod',
+        'accountPaused',
+        'freePostLimitExceeded',
+        'freeInboxSendLimitExceeded',
+    ]
+    documentationUrl: str
+    dashboardUrl: Annotated[
+        str,
+        Field(
+            description='Dashboard billing page. Kept for compatibility; prefer `upgradeUrl`.'
+        ),
+    ]
+    upgradeUrl: Annotated[
+        str,
+        Field(
+            description="Billing link to share with the user. For `freePostLimitExceeded` and `freeTierExceeded` it carries attribution parameters; otherwise it equals `dashboardUrl`. Upgrading happens in the user's browser, and the blocked request works right after."
+        ),
+    ]
+    details: Annotated[
+        Details | None,
+        Field(
+            description='Reason-specific context. Account-connection limits use the plan and account fields; `freePostLimitExceeded` uses `postsUsed`, `postLimit` and `periodEndsAt`. Both plan-limit reasons may include `firstMonthOffer`.'
+        ),
+    ] = None
+
+
 class InboxComment(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -6240,6 +6318,35 @@ class XSettings(BaseModel):
             min_length=1,
         ),
     ] = None
+
+
+class Usage1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    postsUsed: Annotated[
+        float,
+        Field(
+            description='Platform-posts counted in the current UTC month, including this one.'
+        ),
+    ]
+    postLimit: Annotated[
+        float, Field(description="The plan's monthly platform-post allowance.")
+    ]
+    periodEndsAt: Annotated[
+        datetime,
+        Field(
+            description='When the allowance resets: the start of the next UTC month.'
+        ),
+    ]
+    upgradeUrl: Annotated[
+        str,
+        Field(
+            description='Dashboard billing page, where the user can move to a plan with unlimited posts.'
+        ),
+    ]
+    firstMonthOffer: FirstMonthOffer | None = None
 
 
 class ApiPostPlatformResult(BaseModel):

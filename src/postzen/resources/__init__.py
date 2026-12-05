@@ -14,6 +14,7 @@ from ._generated.inbox import InboxResource
 from ._generated.posts import PostsResource
 from ._generated.profiles import ProfilesResource
 from ._generated.queues import QueuesResource
+from ._generated.usage import UsageResource
 from ._generated.webhooks import WebhooksResource
 from .media import MediaResource
 
@@ -23,6 +24,7 @@ __all__ = [
     "ConnectResource",
     "MediaResource",
     "PostsResource",
+    "UsageResource",
     "InboxResource",
     "CommentAutomationsResource",
     "ContactsResource",

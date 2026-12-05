@@ -17,6 +17,7 @@ from ..resources import (
     PostsResource,
     ProfilesResource,
     QueuesResource,
+    UsageResource,
     WebhooksResource,
 )
 from .base import BaseClient
@@ -51,6 +52,7 @@ class PostZen(BaseClient):
         self.connect = ConnectResource(self)
         self.media = MediaResource(self)
         self.posts = PostsResource(self)
+        self.usage = UsageResource(self)
         self.inbox = InboxResource(self)
         self.comment_automations = CommentAutomationsResource(self)
         self.contacts = ContactsResource(self)

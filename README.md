@@ -294,6 +294,11 @@ client.posts.create_post(
 | `posts.delete_post()` | Delete a post |
 | `posts.bulk_upload_posts()` | Bulk upload posts from CSV |
 
+### Usage
+| Method | Description |
+|--------|-------------|
+| `usage.get_usage()` | Get plan usage |
+
 ### Inbox
 | Method | Description |
 |--------|-------------|

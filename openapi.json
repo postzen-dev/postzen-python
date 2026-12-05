@@ -26,6 +26,10 @@
 			"description": "List and disconnect connected social accounts."
 		},
 		{
+			"name": "Usage",
+			"description": "Check the plan's post allowance, connected accounts and any open discount."
+		},
+		{
 			"name": "Connect",
 			"description": "Start and complete OAuth account connection flows."
 		},
@@ -464,6 +468,56 @@
 					},
 					"404": {
 						"$ref": "#/components/responses/NotFound"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					}
+				}
+			}
+		},
+		"/v1/usage": {
+			"get": {
+				"tags": [
+					"Usage"
+				],
+				"operationId": "getUsage",
+				"summary": "Get plan usage",
+				"description": "Plan, post usage this month, connected accounts and any first-month discount. Call before a batch of posts on the Free plan. Counts are account-wide, so a key limited to some profiles sees the same totals.",
+				"responses": {
+					"200": {
+						"description": "Usage returned.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UsageResponse"
+								},
+								"example": {
+									"planId": "free",
+									"planName": "Free",
+									"posts": {
+										"used": 17,
+										"limit": 20,
+										"remaining": 3,
+										"periodEndsAt": "2027-01-01T00:00:00.000Z"
+									},
+									"accounts": {
+										"connected": 2,
+										"included": 2
+									},
+									"upgradeUrl": "https://app.postzen.dev/billing?source=api_usage&utm_source=api&utm_medium=usage&utm_campaign=usage_endpoint",
+									"firstMonthOffer": {
+										"percentOff": 30,
+										"endsAt": "2026-12-07T23:13:00.000Z"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
 					},
 					"500": {
 						"$ref": "#/components/responses/InternalError"
@@ -2761,7 +2815,8 @@
 									"code": "paymentRequired",
 									"reason": "freeInboxSendLimitExceeded",
 									"documentationUrl": "https://docs.postzen.dev/api-reference/connect/create-connect-url",
-									"dashboardUrl": "https://app.postzen.dev/billing"
+									"dashboardUrl": "https://app.postzen.dev/billing",
+									"upgradeUrl": "https://app.postzen.dev/billing"
 								}
 							}
 						}
@@ -3688,7 +3743,8 @@
 									"code": "paymentRequired",
 									"reason": "freeInboxSendLimitExceeded",
 									"documentationUrl": "https://docs.postzen.dev/api-reference/connect/create-connect-url",
-									"dashboardUrl": "https://app.postzen.dev/billing"
+									"dashboardUrl": "https://app.postzen.dev/billing",
+									"upgradeUrl": "https://app.postzen.dev/billing"
 								}
 							}
 						}
@@ -4926,7 +4982,8 @@
 									"code": "paymentRequired",
 									"reason": "freeInboxSendLimitExceeded",
 									"documentationUrl": "https://docs.postzen.dev/api-reference/connect/create-connect-url",
-									"dashboardUrl": "https://app.postzen.dev/billing"
+									"dashboardUrl": "https://app.postzen.dev/billing",
+									"upgradeUrl": "https://app.postzen.dev/billing"
 								}
 							}
 						}
@@ -8783,6 +8840,7 @@
 							"reason": "freeTierExceeded",
 							"documentationUrl": "https://docs.postzen.dev/api-reference/connect/create-connect-url",
 							"dashboardUrl": "https://app.postzen.dev/billing",
+							"upgradeUrl": "https://app.postzen.dev/billing?source=api_account_limit&utm_source=api&utm_medium=error&utm_campaign=account_cap",
 							"details": {
 								"planId": "free",
 								"includedAccounts": 2,
@@ -11086,7 +11144,8 @@
 					"code",
 					"reason",
 					"documentationUrl",
-					"dashboardUrl"
+					"dashboardUrl",
+					"upgradeUrl"
 				],
 				"properties": {
 					"error": {
@@ -11113,11 +11172,17 @@
 					},
 					"dashboardUrl": {
 						"type": "string",
-						"format": "uri"
+						"format": "uri",
+						"description": "Dashboard billing page. Kept for compatibility; prefer `upgradeUrl`."
+					},
+					"upgradeUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Billing link to share with the user. For `freePostLimitExceeded` and `freeTierExceeded` it carries attribution parameters; otherwise it equals `dashboardUrl`. Upgrading happens in the user's browser, and the blocked request works right after."
 					},
 					"details": {
 						"type": "object",
-						"description": "Reason-specific context. Account-connection limits use the plan and account fields; `freePostLimitExceeded` uses `postsUsed`, `postLimit` and `periodEndsAt`.",
+						"description": "Reason-specific context. Account-connection limits use the plan and account fields; `freePostLimitExceeded` uses `postsUsed`, `postLimit` and `periodEndsAt`. Both plan-limit reasons may include `firstMonthOffer`.",
 						"properties": {
 							"planId": {
 								"type": "string",
@@ -11153,6 +11218,9 @@
 								"type": "string",
 								"format": "date-time",
 								"description": "When the monthly post allowance resets: the start of the next UTC month."
+							},
+							"firstMonthOffer": {
+								"$ref": "#/components/schemas/FirstMonthOffer"
 							}
 						}
 					}
@@ -14399,6 +14467,9 @@
 								"type": "string",
 								"format": "uri",
 								"description": "Dashboard billing page, where the user can move to a plan with unlimited posts."
+							},
+							"firstMonthOffer": {
+								"$ref": "#/components/schemas/FirstMonthOffer"
 							}
 						}
 					}
@@ -18213,6 +18284,121 @@
 					"mode"
 				],
 				"additionalProperties": false
+			},
+			"FirstMonthOffer": {
+				"type": "object",
+				"description": "A first-month discount the user can still claim when starting a monthly paid plan. Present only while the offer is open.",
+				"required": [
+					"percentOff",
+					"endsAt"
+				],
+				"properties": {
+					"percentOff": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 99,
+						"description": "Discount on the first month of a monthly paid plan, in percent."
+					},
+					"endsAt": {
+						"type": "string",
+						"format": "date-time",
+						"description": "When the offer expires."
+					}
+				}
+			},
+			"UsageResponse": {
+				"type": "object",
+				"required": [
+					"planId",
+					"planName",
+					"posts",
+					"accounts",
+					"upgradeUrl"
+				],
+				"properties": {
+					"planId": {
+						"type": "string",
+						"enum": [
+							"free",
+							"starter",
+							"pro",
+							"scale",
+							"starter_comp",
+							"admin"
+						],
+						"description": "The user's current plan."
+					},
+					"planName": {
+						"type": "string",
+						"description": "Display name of the plan, for example `Free`."
+					},
+					"posts": {
+						"type": "object",
+						"description": "Platform-posts this UTC month. Each target account of a post counts as one; drafts, failures and cancellations do not count.",
+						"required": [
+							"used",
+							"limit",
+							"remaining",
+							"periodEndsAt"
+						],
+						"properties": {
+							"used": {
+								"type": [
+									"number",
+									"null"
+								],
+								"description": "Platform-posts counted this month. `null` on plans without a monthly limit, which are not counted."
+							},
+							"limit": {
+								"type": [
+									"number",
+									"null"
+								],
+								"description": "The plan's monthly platform-post allowance, or `null` when posts are unlimited."
+							},
+							"remaining": {
+								"type": [
+									"number",
+									"null"
+								],
+								"description": "Platform-posts left this month, or `null` when posts are unlimited."
+							},
+							"periodEndsAt": {
+								"type": "string",
+								"format": "date-time",
+								"description": "When the monthly allowance resets: the start of the next UTC month."
+							}
+						}
+					},
+					"accounts": {
+						"type": "object",
+						"required": [
+							"connected",
+							"included"
+						],
+						"properties": {
+							"connected": {
+								"type": "number",
+								"description": "Connected accounts across all profiles, including accounts that need reauthorization."
+							},
+							"included": {
+								"type": [
+									"number",
+									"null"
+								],
+								"description": "Accounts the plan includes, or `null` when unlimited. The Free plan cannot go past it; paid plans bill each extra account."
+							}
+						}
+					},
+					"upgradeUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Dashboard billing page, where the user can change plans. Share it with the user; upgrading happens in their browser."
+					},
+					"firstMonthOffer": {
+						"$ref": "#/components/schemas/FirstMonthOffer"
+					}
+				}
 			}
 		}
 	}

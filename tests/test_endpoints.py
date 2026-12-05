@@ -43,6 +43,9 @@ def test_all_spec_endpoints_are_available(client):
             "list_post_comments",
             "list_post_reactions",
         ],
+        "usage": [
+            "get_usage",
+        ],
         "inbox": [
             "list_inbox_comments",
             "list_inbox_post_comments",
