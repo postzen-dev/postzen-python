@@ -2458,6 +2458,18 @@ class YouTubeSettings(BaseModel):
     categoryId: str | None = None
     madeForKids: bool | None = None
     notifySubscribers: bool | None = None
+    thumbnailUrl: Annotated[
+        str | None,
+        Field(
+            description='Public URL of a custom thumbnail: a JPEG or PNG image up to 50 MB, 1280x720 recommended. The YouTube channel must be phone-verified. If YouTube refuses the thumbnail, the video still publishes and the target carries a `warning`. Also accepted as `thumbnail_url`.'
+        ),
+    ] = None
+    containsSyntheticMedia: Annotated[
+        bool | None,
+        Field(
+            description="Discloses that the video contains realistic altered or AI-generated content, which adds YouTube's altered or synthetic content label. Also accepted as `contains_synthetic_media`, `isAiGenerated`, `is_ai_generated`, `aiGenerated`, `isAigc`, and `is_aigc`."
+        ),
+    ] = None
 
 
 class PinterestSettings(BaseModel):
@@ -6391,6 +6403,12 @@ class ApiPostPlatformResult(BaseModel):
     ] = None
     platformPostUrl: str | None = None
     error: str | None = None
+    warning: Annotated[
+        str | None,
+        Field(
+            description='Something that went wrong without stopping this target from publishing, for example YouTube refusing a custom thumbnail. Present only when there is one.'
+        ),
+    ] = None
     platformError: Annotated[
         PlatformError1 | None,
         Field(
