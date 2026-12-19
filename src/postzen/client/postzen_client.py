@@ -12,6 +12,7 @@ from ..resources import (
     CommentAutomationsResource,
     ConnectResource,
     ContactsResource,
+    GoogleBusinessProfileResource,
     InboxResource,
     MediaResource,
     PostsResource,
@@ -60,6 +61,7 @@ class PostZen(BaseClient):
         self.analytics = AnalyticsResource(self)
         self.api_keys = ApiKeysResource(self)
         self.webhooks = WebhooksResource(self)
+        self.google_business_profile = GoogleBusinessProfileResource(self)
         # --- end auto-registered resources ---
 
     def __enter__(self) -> Self:

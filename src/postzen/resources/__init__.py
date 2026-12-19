@@ -10,6 +10,7 @@ from ._generated.api_keys import ApiKeysResource
 from ._generated.comment_automations import CommentAutomationsResource
 from ._generated.connect import ConnectResource
 from ._generated.contacts import ContactsResource
+from ._generated.google_business_profile import GoogleBusinessProfileResource
 from ._generated.inbox import InboxResource
 from ._generated.posts import PostsResource
 from ._generated.profiles import ProfilesResource
@@ -32,4 +33,5 @@ __all__ = [
     "AnalyticsResource",
     "ApiKeysResource",
     "WebhooksResource",
+    "GoogleBusinessProfileResource",
 ]

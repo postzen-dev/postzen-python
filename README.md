@@ -383,6 +383,53 @@ client.posts.create_post(
 | `webhooks.redeliver_webhook_delivery()` | Redeliver a webhook event |
 | `webhooks.test_webhook()` | Test a webhook |
 
+### Google Business Profile
+| Method | Description |
+|--------|-------------|
+| `google_business_profile.list_google_business_categories()` | List Google Business Categories |
+| `google_business_profile.list_google_business_locations()` | List Google Business Locations |
+| `google_business_profile.list_google_business_media()` | List Google Business Media |
+| `google_business_profile.list_google_business_place_actions()` | List Google Business Place Actions |
+| `google_business_profile.list_google_business_posts()` | List Google Business Posts |
+| `google_business_profile.list_inbox_reviews()` | List Inbox Reviews |
+| `google_business_profile.create_google_business_location()` | Create Google Business Location |
+| `google_business_profile.create_google_business_media()` | Create Google Business Media |
+| `google_business_profile.create_google_business_place_action()` | Create Google Business Place Action |
+| `google_business_profile.get_gmb_attribute_metadata()` | Get Google Business Profile Attribute Metadata |
+| `google_business_profile.get_gmb_locations()` | Get Google Business Profile Locations |
+| `google_business_profile.get_google_business_attributes()` | Get Google Business Attributes |
+| `google_business_profile.get_google_business_food_menus()` | Get Google Business Food Menus |
+| `google_business_profile.get_google_business_location_details()` | Get Google Business Location Details |
+| `google_business_profile.get_google_business_performance()` | Get Google Business Performance |
+| `google_business_profile.get_google_business_post()` | Get Google Business Post |
+| `google_business_profile.get_google_business_review()` | Get Google Business Review |
+| `google_business_profile.get_google_business_reviews()` | Get Google Business Reviews |
+| `google_business_profile.get_google_business_search_keywords()` | Get Google Business Search Keywords |
+| `google_business_profile.get_google_business_services()` | Get Google Business Services |
+| `google_business_profile.get_google_business_verifications()` | Get Google Business Verifications |
+| `google_business_profile.get_pending_o_auth_data()` | Get Pending OAuth Data |
+| `google_business_profile.update_gmb_location()` | Update Google Business Profile Location |
+| `google_business_profile.update_google_business_attributes()` | Update Google Business Attributes |
+| `google_business_profile.update_google_business_food_menus()` | Update Google Business Food Menus |
+| `google_business_profile.update_google_business_location_details()` | Update Google Business Location Details |
+| `google_business_profile.update_google_business_place_action()` | Update Google Business Place Action |
+| `google_business_profile.update_google_business_post()` | Update Google Business Post |
+| `google_business_profile.update_google_business_services()` | Update Google Business Services |
+| `google_business_profile.delete_google_business_media()` | Delete Google Business Media |
+| `google_business_profile.delete_google_business_place_action()` | Delete Google Business Place Action |
+| `google_business_profile.delete_google_business_post()` | Delete Google Business Post |
+| `google_business_profile.delete_google_business_review_reply()` | Delete Google Business Review Reply |
+| `google_business_profile.delete_inbox_review_reply()` | Delete Inbox Review Reply |
+| `google_business_profile.assign_google_business_location()` | Assign Google Business Location |
+| `google_business_profile.batch_get_google_business_reviews()` | Batch Get Google Business Reviews |
+| `google_business_profile.complete_google_business_verification()` | Complete Google Business Verification |
+| `google_business_profile.fetch_google_business_verification_options()` | Fetch Google Business Verification Options |
+| `google_business_profile.reply_to_google_business_review()` | Reply To Google Business Review |
+| `google_business_profile.reply_to_inbox_review()` | Reply To Inbox Review |
+| `google_business_profile.search_google_business_locations()` | Search Google Business Locations |
+| `google_business_profile.select_google_business_location()` | Select Google Business Location |
+| `google_business_profile.start_google_business_verification()` | Start Google Business Verification |
+
 ## Requirements
 
 - Python 3.10 or later

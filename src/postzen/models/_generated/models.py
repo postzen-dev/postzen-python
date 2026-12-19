@@ -463,6 +463,7 @@ class TimelineItem(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     platformPostId: str
     impressions: float
@@ -511,6 +512,7 @@ class PlatformBreakdownItem(AnalyticsMetricTotals):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     postCount: float
 
@@ -574,6 +576,7 @@ class Account1(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     username: str
     currentFollowers: float
@@ -764,6 +767,7 @@ class Account(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     providerAccountId: str
     profileId: AccountProfileSummary
@@ -793,6 +797,8 @@ class Account(BaseModel):
             description="TikTok only. `business` when the account is connected through PostZen's TikTok for Business app, which every new TikTok connection uses. Absent for a TikTok account connected earlier and for every other platform. The lane decides video privacy, comments, and insights; see the TikTok platform guide."
         ),
     ] = None
+    selectedLocationId: str | None = None
+    selectedLocationName: str | None = None
 
 
 class PaginationModel(BaseModel):
@@ -2142,6 +2148,7 @@ class ConnectCompleteResponse(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     profileId: str
     status: Literal['connected', 'needsReauth']
@@ -2610,6 +2617,7 @@ class ApiPostAccount(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     username: str
     displayName: str
@@ -2763,6 +2771,7 @@ class WebhookPostEventTarget(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -2857,6 +2866,7 @@ class WebhookPostTargetEventTarget(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -2936,6 +2946,7 @@ class WebhookExternalPostEventExternalPost(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -2985,6 +2996,7 @@ class WebhookAccountEventAccount(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -3027,6 +3039,7 @@ class WebhookAnalyticsSyncedEventAccount(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -3090,6 +3103,7 @@ class WebhookMessageEventMessage(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -3203,6 +3217,7 @@ class WebhookReactionEventReaction(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -3250,6 +3265,7 @@ class WebhookConversationEventConversation(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -3295,6 +3311,7 @@ class WebhookCommentEventComment(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='Platform of the account an event refers to. Webhook payloads use `x` for X (Twitter).'
@@ -3697,6 +3714,10 @@ class Webhook(BaseModel):
                 'post.platform.published',
                 'post.platform.failed',
                 'post.external.created',
+                'post.external.updated',
+                'post.external.deleted',
+                'review.new',
+                'review.updated',
                 'account.connected',
                 'account.needs_reauth',
                 'account.disconnected',
@@ -3762,6 +3783,10 @@ class WebhookCreateRequest(BaseModel):
                 'post.platform.published',
                 'post.platform.failed',
                 'post.external.created',
+                'post.external.updated',
+                'post.external.deleted',
+                'review.new',
+                'review.updated',
                 'account.connected',
                 'account.needs_reauth',
                 'account.disconnected',
@@ -3825,6 +3850,10 @@ class WebhookUpdateRequest(BaseModel):
                 'post.platform.published',
                 'post.platform.failed',
                 'post.external.created',
+                'post.external.updated',
+                'post.external.deleted',
+                'review.new',
+                'review.updated',
                 'account.connected',
                 'account.needs_reauth',
                 'account.disconnected',
@@ -3890,6 +3919,10 @@ class WebhookDelivery(BaseModel):
             'post.platform.published',
             'post.platform.failed',
             'post.external.created',
+            'post.external.updated',
+            'post.external.deleted',
+            'review.new',
+            'review.updated',
             'account.connected',
             'account.needs_reauth',
             'account.disconnected',
@@ -4558,6 +4591,7 @@ class ContactListItem(Contact):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ]
         | None,
         Field(
@@ -4629,6 +4663,7 @@ class ContactChannel(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ],
         Field(
             description='PostZen platform. Always resolved from the connected account.',
@@ -4813,6 +4848,7 @@ class ContactCreateRequest(BaseModel):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ]
         | None,
         Field(
@@ -5398,6 +5434,96 @@ class UsageResponse(BaseModel):
     firstMonthOffer: FirstMonthOffer | None = None
 
 
+class CallToAction(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    type: Literal['LEARN_MORE', 'BOOK', 'ORDER', 'SHOP', 'SIGN_UP', 'CALL']
+    url: str
+
+
+class StartDate(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    year: int
+    month: Annotated[int, Field(ge=1, le=12)]
+    day: Annotated[int, Field(ge=1, le=31)]
+
+
+class StartTime(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    hours: Annotated[int | None, Field(ge=0, le=23)] = None
+    minutes: Annotated[int | None, Field(ge=0, le=59)] = None
+
+
+class EndDate(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    year: int
+    month: Annotated[int, Field(ge=1, le=12)]
+    day: Annotated[int, Field(ge=1, le=31)]
+
+
+class EndTime(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    hours: Annotated[int | None, Field(ge=0, le=23)] = None
+    minutes: Annotated[int | None, Field(ge=0, le=59)] = None
+
+
+class Schedule(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    startDate: StartDate
+    startTime: StartTime | None = None
+    endDate: EndDate
+    endTime: EndTime | None = None
+
+
+class Event(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    title: str
+    schedule: Schedule
+
+
+class Offer(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    redeemOnlineUrl: str | None = None
+    termsConditions: str | None = None
+    couponCode: str | None = None
+
+
+class GoogleBusinessSettings(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    locationId: str | None = None
+    languageCode: str | None = None
+    topicType: Literal['STANDARD', 'EVENT', 'OFFER'] | None = None
+    callToAction: CallToAction | None = None
+    event: Event | None = None
+    offer: Offer | None = None
+
+
 class CommentAutomation(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -5940,6 +6066,7 @@ class AnalyticsErrorResponse(ErrorResponse):
             'pinterest',
             'bluesky',
             'telegram',
+            'googlebusiness',
         ]
         | None
     ) = None
@@ -6015,6 +6142,7 @@ class PlatformAnalytics(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     status: str
     platformPostId: str
@@ -6050,6 +6178,7 @@ class AnalyticsPost(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     platformPostUrl: str | None
     isExternal: bool
@@ -6097,6 +6226,7 @@ class ExternalSyncedPost(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     platformPostId: str
     platformPostUrl: str
@@ -6384,6 +6514,7 @@ class ApiPostPlatformResult(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     accountId: ApiPostAccount
     status: Literal[
@@ -6432,6 +6563,7 @@ class ApiPostPlatformResult(BaseModel):
         | PinterestSettings
         | BlueskySettings
         | TelegramSettings
+        | GoogleBusinessSettings
         | None,
         Field(
             description='The platform settings this target was created with, echoed back in the same shape the create request accepts. For X and Threads threads, each `threadItems[].mediaItems` entry carries the hosted `url` of the stored media.'
@@ -6456,6 +6588,7 @@ class CreatePostTarget(BaseModel):
         'pinterest',
         'bluesky',
         'telegram',
+        'googlebusiness',
     ]
     accountId: Annotated[
         str, Field(description='PostZen account id or provider account id.')
@@ -6474,6 +6607,7 @@ class CreatePostTarget(BaseModel):
         | PinterestSettings
         | BlueskySettings
         | TelegramSettings
+        | GoogleBusinessSettings
         | None,
         Field(
             description='Platform-specific publishing options. Unknown keys are ignored.'

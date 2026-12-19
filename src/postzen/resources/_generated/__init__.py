@@ -15,6 +15,7 @@ from .queues import QueuesResource
 from .analytics import AnalyticsResource
 from .api_keys import ApiKeysResource
 from .webhooks import WebhooksResource
+from .google_business_profile import GoogleBusinessProfileResource
 
 __all__ = [
     "ProfilesResource",
@@ -30,4 +31,5 @@ __all__ = [
     "AnalyticsResource",
     "ApiKeysResource",
     "WebhooksResource",
+    "GoogleBusinessProfileResource",
 ]
