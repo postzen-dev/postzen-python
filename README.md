@@ -294,6 +294,14 @@ client.posts.create_post(
 | `posts.delete_post()` | Delete a post |
 | `posts.bulk_upload_posts()` | Bulk upload posts from CSV |
 
+### Account Groups
+| Method | Description |
+|--------|-------------|
+| `account_groups.list_account_groups()` | List account groups |
+| `account_groups.create_account_group()` | Create an account group |
+| `account_groups.update_account_group()` | Update an account group |
+| `account_groups.delete_account_group()` | Delete an account group |
+
 ### Usage
 | Method | Description |
 |--------|-------------|

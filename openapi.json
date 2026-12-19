@@ -26,6 +26,10 @@
 			"description": "List and disconnect connected social accounts."
 		},
 		{
+			"name": "Account Groups",
+			"description": "Save reusable selections of connected accounts across profiles. Groups sync with the Create post composer."
+		},
+		{
 			"name": "Usage",
 			"description": "Check the plan's post allowance, connected accounts and any open discount."
 		},
@@ -317,6 +321,300 @@
 					},
 					"404": {
 						"$ref": "#/components/responses/NotFound"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					}
+				}
+			}
+		},
+		"/v1/account-groups": {
+			"get": {
+				"tags": [
+					"Account Groups"
+				],
+				"operationId": "listAccountGroups",
+				"summary": "List account groups",
+				"description": "Returns saved groups available to this key. A profile-scoped key sees a group only when it covers every member. To publish to a group, match accountIds to listAccounts and pass each platform and accountId in the platforms array of createPost.",
+				"responses": {
+					"200": {
+						"description": "Visible groups.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"groups"
+									],
+									"properties": {
+										"groups": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/AccountGroup"
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/PaymentRequired"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"Account Groups"
+				],
+				"operationId": "createAccountGroup",
+				"summary": "Create an account group",
+				"description": "Save a named set of accounts without posting. A read-write key must have access to every account. A duplicate name returns 409.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"name",
+									"accountIds"
+								],
+								"properties": {
+									"name": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 60,
+										"description": "Unique per user after trimming surrounding whitespace."
+									},
+									"accountIds": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"minItems": 1,
+										"maxItems": 8192,
+										"description": "Social account IDs from listAccounts. Duplicates are removed in selection order. Accounts can span profiles."
+									},
+									"profileId": {
+										"type": "string",
+										"deprecated": true,
+										"description": "Ignored. Membership determines profile access."
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Account group created.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"message",
+										"group"
+									],
+									"properties": {
+										"message": {
+											"type": "string"
+										},
+										"group": {
+											"$ref": "#/components/schemas/AccountGroup"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/PaymentRequired"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"409": {
+						"$ref": "#/components/responses/Conflict"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					}
+				}
+			}
+		},
+		"/v1/account-groups/{groupId}": {
+			"put": {
+				"tags": [
+					"Account Groups"
+				],
+				"parameters": [
+					{
+						"name": "groupId",
+						"in": "path",
+						"required": true,
+						"description": "Account group ID from listAccountGroups.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"operationId": "updateAccountGroup",
+				"summary": "Update an account group",
+				"description": "Rename a group, replace the entire account list, or both. Omitted fields are preserved. Requires write access to all current and proposed accounts.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"minProperties": 1,
+								"properties": {
+									"name": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 60,
+										"description": "Unique per user after trimming surrounding whitespace."
+									},
+									"accountIds": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"minItems": 1,
+										"maxItems": 8192,
+										"description": "Social account IDs from listAccounts. Duplicates are removed in selection order. Accounts can span profiles."
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Account group updated.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"message",
+										"group"
+									],
+									"properties": {
+										"message": {
+											"type": "string"
+										},
+										"group": {
+											"$ref": "#/components/schemas/AccountGroup"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/PaymentRequired"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"409": {
+						"$ref": "#/components/responses/Conflict"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Account Groups"
+				],
+				"parameters": [
+					{
+						"name": "groupId",
+						"in": "path",
+						"required": true,
+						"description": "Account group ID from listAccountGroups.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"operationId": "deleteAccountGroup",
+				"summary": "Delete an account group",
+				"description": "Remove a saved selection without disconnecting accounts or changing posts. Requires write access to all members.",
+				"responses": {
+					"200": {
+						"description": "Account group deleted.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"message"
+									],
+									"properties": {
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/PaymentRequired"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
 					},
 					"500": {
 						"$ref": "#/components/responses/InternalError"
@@ -23839,6 +24137,39 @@
 					}
 				},
 				"description": "Google Business Profile local post. Use one connected location per target. EVENT and OFFER need an event title and schedule. CALL takes no URL."
+			},
+			"AccountGroup": {
+				"type": "object",
+				"required": [
+					"_id",
+					"name",
+					"accountIds",
+					"createdBy"
+				],
+				"properties": {
+					"_id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 60,
+						"description": "Unique per user after trimming surrounding whitespace."
+					},
+					"accountIds": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"minItems": 1,
+						"maxItems": 8192,
+						"description": "Social account IDs from listAccounts. Duplicates are removed in selection order. Accounts can span profiles."
+					},
+					"createdBy": {
+						"type": "string",
+						"description": "PostZen user who owns the group."
+					}
+				}
 			}
 		}
 	}

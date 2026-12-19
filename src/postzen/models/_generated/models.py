@@ -5594,6 +5594,31 @@ class GoogleBusinessSettings(BaseModel):
     offer: Offer | None = None
 
 
+class AccountGroup(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    field_id: Annotated[str, Field(alias='_id')]
+    name: Annotated[
+        str,
+        Field(
+            description='Unique per user after trimming surrounding whitespace.',
+            max_length=60,
+            min_length=1,
+        ),
+    ]
+    accountIds: Annotated[
+        list[str],
+        Field(
+            description='Social account IDs from listAccounts. Duplicates are removed in selection order. Accounts can span profiles.',
+            max_length=8192,
+            min_length=1,
+        ),
+    ]
+    createdBy: Annotated[str, Field(description='PostZen user who owns the group.')]
+
+
 class CommentAutomation(BaseModel):
     model_config = ConfigDict(
         extra='ignore',

@@ -7,6 +7,7 @@ from .accounts import AccountsResource
 from .connect import ConnectResource
 from .media import MediaResource
 from .posts import PostsResource
+from .account_groups import AccountGroupsResource
 from .usage import UsageResource
 from .inbox import InboxResource
 from .comment_automations import CommentAutomationsResource
@@ -23,6 +24,7 @@ __all__ = [
     "ConnectResource",
     "MediaResource",
     "PostsResource",
+    "AccountGroupsResource",
     "UsageResource",
     "InboxResource",
     "CommentAutomationsResource",

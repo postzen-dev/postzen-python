@@ -43,6 +43,12 @@ def test_all_spec_endpoints_are_available(client):
             "list_post_comments",
             "list_post_reactions",
         ],
+        "account_groups": [
+            "list_account_groups",
+            "create_account_group",
+            "update_account_group",
+            "delete_account_group",
+        ],
         "usage": [
             "get_usage",
         ],

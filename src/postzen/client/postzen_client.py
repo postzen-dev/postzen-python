@@ -6,6 +6,7 @@ import os
 from typing import TYPE_CHECKING
 
 from ..resources import (
+    AccountGroupsResource,
     AccountsResource,
     AnalyticsResource,
     ApiKeysResource,
@@ -53,6 +54,7 @@ class PostZen(BaseClient):
         self.connect = ConnectResource(self)
         self.media = MediaResource(self)
         self.posts = PostsResource(self)
+        self.account_groups = AccountGroupsResource(self)
         self.usage = UsageResource(self)
         self.inbox = InboxResource(self)
         self.comment_automations = CommentAutomationsResource(self)
