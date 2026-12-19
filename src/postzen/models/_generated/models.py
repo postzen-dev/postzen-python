@@ -5439,8 +5439,8 @@ class CallToAction(BaseModel):
         extra='ignore',
         populate_by_name=True,
     )
-    type: Literal['LEARN_MORE', 'BOOK', 'ORDER', 'SHOP', 'SIGN_UP', 'CALL']
-    url: str
+    actionType: str | None = None
+    url: str | None = None
 
 
 class StartDate(BaseModel):
@@ -5501,6 +5501,18 @@ class Event(BaseModel):
     schedule: Schedule
 
 
+class MediaItem1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    name: str | None = None
+    mediaFormat: str | None = None
+    googleUrl: str | None = None
+    thumbnailUrl: str | None = None
+    sourceUrl: str | None = None
+
+
 class Offer(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -5511,6 +5523,64 @@ class Offer(BaseModel):
     couponCode: str | None = None
 
 
+class GoogleBusinessLocalPost(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    name: Annotated[
+        str | None,
+        Field(
+            description='Google resource name. Its last segment is the postId for getting, updating or deleting this post.'
+        ),
+    ] = None
+    languageCode: str | None = None
+    summary: str | None = None
+    callToAction: CallToAction | None = None
+    createTime: datetime | None = None
+    updateTime: datetime | None = None
+    event: Event | None = None
+    state: Annotated[
+        str | None,
+        Field(
+            description='Google publication status. PROCESSING means Google accepted the post for review. LIVE confirms publication and REJECTED indicates rejection.'
+        ),
+    ] = None
+    searchUrl: str | None = None
+    media: list[MediaItem1] | None = None
+    topicType: str | None = None
+    offer: Offer | None = None
+
+
+class CallToAction1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    type: Literal['LEARN_MORE', 'BOOK', 'ORDER', 'SHOP', 'SIGN_UP', 'CALL']
+    url: str
+
+
+class Schedule1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    startDate: StartDate
+    startTime: StartTime | None = None
+    endDate: EndDate
+    endTime: EndTime | None = None
+
+
+class Event1(BaseModel):
+    model_config = ConfigDict(
+        extra='ignore',
+        populate_by_name=True,
+    )
+    title: str
+    schedule: Schedule1
+
+
 class GoogleBusinessSettings(BaseModel):
     model_config = ConfigDict(
         extra='ignore',
@@ -5519,8 +5589,8 @@ class GoogleBusinessSettings(BaseModel):
     locationId: str | None = None
     languageCode: str | None = None
     topicType: Literal['STANDARD', 'EVENT', 'OFFER'] | None = None
-    callToAction: CallToAction | None = None
-    event: Event | None = None
+    callToAction: CallToAction1 | None = None
+    event: Event1 | None = None
     offer: Offer | None = None
 
 

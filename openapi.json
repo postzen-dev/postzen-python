@@ -13161,7 +13161,26 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"additionalProperties": true
+									"properties": {
+										"accountId": {
+											"type": "string"
+										},
+										"locationId": {
+											"type": "string"
+										},
+										"platform": {
+											"type": "string"
+										},
+										"localPosts": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/GoogleBusinessLocalPost"
+											}
+										},
+										"nextPageToken": {
+											"type": "string"
+										}
+									}
 								}
 							}
 						}
@@ -13191,7 +13210,8 @@
 						"required": true,
 						"schema": {
 							"type": "string"
-						}
+						},
+						"description": "Use the final segment of the Google local post resource name."
 					}
 				],
 				"responses": {
@@ -13200,8 +13220,25 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"type": "object",
-									"additionalProperties": true
+									"allOf": [
+										{
+											"type": "object",
+											"properties": {
+												"accountId": {
+													"type": "string"
+												},
+												"locationId": {
+													"type": "string"
+												},
+												"platform": {
+													"type": "string"
+												}
+											}
+										},
+										{
+											"$ref": "#/components/schemas/GoogleBusinessLocalPost"
+										}
+									]
 								}
 							}
 						}
@@ -13229,7 +13266,8 @@
 						"required": true,
 						"schema": {
 							"type": "string"
-						}
+						},
+						"description": "Use the final segment of the Google local post resource name."
 					}
 				],
 				"responses": {
@@ -13238,8 +13276,25 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"type": "object",
-									"additionalProperties": true
+									"allOf": [
+										{
+											"type": "object",
+											"properties": {
+												"accountId": {
+													"type": "string"
+												},
+												"locationId": {
+													"type": "string"
+												},
+												"platform": {
+													"type": "string"
+												}
+											}
+										},
+										{
+											"$ref": "#/components/schemas/GoogleBusinessLocalPost"
+										}
+									]
 								}
 							}
 						}
@@ -13439,7 +13494,8 @@
 						"required": true,
 						"schema": {
 							"type": "string"
-						}
+						},
+						"description": "Use the final segment of the Google local post resource name."
 					}
 				],
 				"responses": {
@@ -13449,7 +13505,20 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"additionalProperties": true
+									"properties": {
+										"accountId": {
+											"type": "string"
+										},
+										"locationId": {
+											"type": "string"
+										},
+										"platform": {
+											"type": "string"
+										},
+										"deleted": {
+											"type": "boolean"
+										}
+									}
 								}
 							}
 						}
@@ -23428,6 +23497,190 @@
 					},
 					"firstMonthOffer": {
 						"$ref": "#/components/schemas/FirstMonthOffer"
+					}
+				}
+			},
+			"GoogleBusinessLocalPost": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Google resource name. Its last segment is the postId for getting, updating or deleting this post."
+					},
+					"languageCode": {
+						"type": "string"
+					},
+					"summary": {
+						"type": "string"
+					},
+					"callToAction": {
+						"type": "object",
+						"properties": {
+							"actionType": {
+								"type": "string"
+							},
+							"url": {
+								"type": "string",
+								"format": "uri"
+							}
+						}
+					},
+					"createTime": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"updateTime": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"event": {
+						"type": "object",
+						"required": [
+							"title",
+							"schedule"
+						],
+						"properties": {
+							"title": {
+								"type": "string"
+							},
+							"schedule": {
+								"type": "object",
+								"required": [
+									"startDate",
+									"endDate"
+								],
+								"properties": {
+									"startDate": {
+										"type": "object",
+										"required": [
+											"year",
+											"month",
+											"day"
+										],
+										"properties": {
+											"year": {
+												"type": "integer"
+											},
+											"month": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 12
+											},
+											"day": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 31
+											}
+										}
+									},
+									"startTime": {
+										"type": "object",
+										"properties": {
+											"hours": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 23
+											},
+											"minutes": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 59
+											}
+										}
+									},
+									"endDate": {
+										"type": "object",
+										"required": [
+											"year",
+											"month",
+											"day"
+										],
+										"properties": {
+											"year": {
+												"type": "integer"
+											},
+											"month": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 12
+											},
+											"day": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 31
+											}
+										}
+									},
+									"endTime": {
+										"type": "object",
+										"properties": {
+											"hours": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 23
+											},
+											"minutes": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 59
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"state": {
+						"type": "string",
+						"description": "Google publication status. PROCESSING means Google accepted the post for review. LIVE confirms publication and REJECTED indicates rejection."
+					},
+					"searchUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"media": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"name": {
+									"type": "string"
+								},
+								"mediaFormat": {
+									"type": "string"
+								},
+								"googleUrl": {
+									"type": "string",
+									"format": "uri"
+								},
+								"thumbnailUrl": {
+									"type": "string",
+									"format": "uri"
+								},
+								"sourceUrl": {
+									"type": "string",
+									"format": "uri"
+								}
+							}
+						}
+					},
+					"topicType": {
+						"type": "string"
+					},
+					"offer": {
+						"type": "object",
+						"properties": {
+							"redeemOnlineUrl": {
+								"type": "string",
+								"format": "uri"
+							},
+							"termsConditions": {
+								"type": "string"
+							},
+							"couponCode": {
+								"type": "string"
+							}
+						}
 					}
 				}
 			},
