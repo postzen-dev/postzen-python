@@ -76,7 +76,7 @@
 		},
 		{
 			"name": "Google Business Profile",
-			"description": "Manage connected locations. Programmatic access is restricted to the configured owner of the approved Google project."
+			"description": "Manage Google Business Profile locations authorized by the connected account and accessible to your API key."
 		}
 	],
 	"paths": {
@@ -8484,7 +8484,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Performance",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -8610,7 +8610,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Search Keywords",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -8714,7 +8714,7 @@
 					"Google Business Profile"
 				],
 				"summary": "List Google Business Locations",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "List locations available for selection after Google consent using the pending data token.",
 				"parameters": [
 					{
 						"name": "profileId",
@@ -8804,7 +8804,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Select Google Business Location",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Connect the locations selected by the user after Google consent. The pending data token can only be used once.",
 				"parameters": [],
 				"responses": {
 					"200": {
@@ -8945,7 +8945,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Reviews",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -9034,7 +9034,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Verifications",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -9133,7 +9133,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Start Google Business Verification",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -9254,7 +9254,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Fetch Google Business Verification Options",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -9346,7 +9346,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Complete Google Business Verification",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -9451,7 +9451,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Food Menus",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -9598,7 +9598,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Update Google Business Food Menus",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -9863,7 +9863,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Location Details",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -10146,7 +10146,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Update Google Business Location Details",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -10538,7 +10538,7 @@
 					"Google Business Profile"
 				],
 				"summary": "List Google Business Media",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -10650,7 +10650,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Create Google Business Media",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -10747,7 +10747,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Delete Google Business Media",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -10803,7 +10803,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Profile Attribute Metadata",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -10936,7 +10936,7 @@
 					"Google Business Profile"
 				],
 				"summary": "List Google Business Categories",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11022,7 +11022,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Attributes",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11103,7 +11103,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Update Google Business Attributes",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11237,7 +11237,7 @@
 					"Google Business Profile"
 				],
 				"summary": "List Google Business Place Actions",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11329,7 +11329,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Create Google Business Place Action",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11410,7 +11410,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Delete Google Business Place Action",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11464,7 +11464,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Update Google Business Place Action",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11549,7 +11549,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Services",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11647,7 +11647,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Update Google Business Services",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11776,7 +11776,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Batch Get Google Business Reviews",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11868,7 +11868,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Review",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -11935,7 +11935,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Reply To Google Business Review",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -12003,7 +12003,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Delete Google Business Review Reply",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -12051,7 +12051,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Pending OAuth Data",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use the short-lived token returned after Google consent to load the pending location selection.",
 				"parameters": [
 					{
 						"name": "token",
@@ -12101,7 +12101,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Get Google Business Profile Locations",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Requires an API key with access to all profiles.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -12197,7 +12197,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Update Google Business Profile Location",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting. Requires an API key with access to all profiles.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -12264,7 +12264,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Create Google Business Location",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting. Requires an API key with access to all profiles.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -12434,7 +12434,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Search Google Business Locations",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -12525,7 +12525,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Assign Google Business Location",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting. Requires an API key with access to all profiles.",
 				"parameters": [
 					{
 						"name": "accountId",
@@ -12613,7 +12613,7 @@
 					"Google Business Profile"
 				],
 				"summary": "List Inbox Reviews",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location.",
+				"description": "List reviews for connected Google Business Profile locations accessible to your API key.",
 				"parameters": [
 					{
 						"name": "profileId",
@@ -13005,7 +13005,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Reply To Inbox Review",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "reviewId",
@@ -13069,7 +13069,7 @@
 					"Google Business Profile"
 				],
 				"summary": "Delete Inbox Review Reply",
-				"description": "Requires the configured Google project owner. Use a PostZen account ID for the connected location. Confirm changes with the business owner before submitting.",
+				"description": "Use a PostZen account ID for a connected Google Business Profile location within your API key’s scope. Confirm changes with the business owner before submitting.",
 				"parameters": [
 					{
 						"name": "reviewId",

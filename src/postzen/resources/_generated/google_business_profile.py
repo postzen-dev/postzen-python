@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 class GoogleBusinessProfileResource(BaseResource[Any]):
-    """Manage connected locations."""
+    """Manage Google Business Profile locations authorized by the connected account and accessible to your API key."""
 
     def __init__(self, client: BaseClient) -> None:
         super().__init__(client)
